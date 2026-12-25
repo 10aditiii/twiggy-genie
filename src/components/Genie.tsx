@@ -13,7 +13,7 @@ import { suggestionsFor } from "@/lib/suggestions";
 export function Genie({ me, onLogout }: { me: Me; onLogout: () => void }) {
   const [input, setInput] = useState("");
   const [refreshKey, setRefreshKey] = useState(0);
-  const { messages, sendMessage, status, error } = useChat({ onFinish: () => setRefreshKey((k) => k + 1) });
+  const { messages, sendMessage, status, error, regenerate, clearError } = useChat({ onFinish: () => setRefreshKey((k) => k + 1) });
   const bottom = useRef<HTMLDivElement>(null);
   const busy = status === "submitted" || status === "streaming";
   // Starters for the time of day in India (computed in the browser, refreshed each render).
@@ -53,6 +53,9 @@ export function Genie({ me, onLogout }: { me: Me; onLogout: () => void }) {
   const last = messages[messages.length - 1];
   const lastTools = last?.role === "assistant" ? last.parts.filter((p) => p.type.startsWith("tool-")) : [];
   const lastTool = lastTools[lastTools.length - 1] as { type: string; output?: { ok: boolean; data?: { requires_reconfirmation?: boolean; total?: number } } } | undefined;
+  // A finished turn whose reply has no text at all (e.g. the function timed out mid-stream).
+  const lastTexts = last?.role === "assistant" ? last.parts.filter((p) => p.type === "text" && p.text.trim()) : [];
+  const noReply = messages.length > 0 && (last?.role === "user" || (last?.role === "assistant" && lastTexts.length === 0));
   const awaitingYes = !busy && lastTool?.type === "tool-preview_order" && lastTool.output?.ok;
 
   return (
@@ -105,8 +108,25 @@ export function Genie({ me, onLogout }: { me: Me; onLogout: () => void }) {
                   </div>
                 </div>
               ))}
-              {status === "submitted" && <div className="text-sm text-stone-400">Genie is thinking…</div>}
-              {error && <div className="rounded-lg bg-red-50 p-3 text-sm text-red-700">Something went wrong: {error.message}. Try again.</div>}
+              {/* Never leave the user looking at silence: show progress for the whole turn, not only before the first byte. */}
+              {busy && !(last?.role === "assistant" && last.parts.at(-1)?.type === "text") && (
+                <div className="flex items-center gap-2 text-sm text-stone-500">
+                  <span className="inline-block h-2 w-2 animate-ping rounded-full bg-brand-500" />
+                  {status === "submitted" ? "Genie is thinking…" : "Genie is working on it…"}
+                </div>
+              )}
+              {error && (
+                <div className="flex items-center gap-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">
+                  <span className="flex-1">Genie couldn&apos;t answer: {error.message || "the AI model didn't respond"}.</span>
+                  <button onClick={() => { clearError(); void regenerate(); }} className="rounded-lg bg-red-600 px-3 py-1 text-white hover:bg-red-700">Retry</button>
+                </div>
+              )}
+              {!busy && !error && noReply && (
+                <div className="flex items-center gap-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
+                  <span className="flex-1">Genie didn&apos;t reply to that one.</span>
+                  <button onClick={() => void regenerate()} className="rounded-lg bg-amber-600 px-3 py-1 text-white hover:bg-amber-700">Retry</button>
+                </div>
+              )}
               <div ref={bottom} />
             </div>
           </div>

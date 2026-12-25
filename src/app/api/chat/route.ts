@@ -41,6 +41,16 @@ export async function POST(req: Request) {
     messages: await convertToModelMessages(recent),
     tools,
     ...agentLoopSettings(tools),
+    maxRetries: 1, // the model wrapper already fails over between models; long retry waits only add silence
   });
-  return createUIMessageStreamResponse({ stream: toUIMessageStream({ stream: result.stream }) });
+  return createUIMessageStreamResponse({
+    stream: toUIMessageStream({
+      stream: result.stream,
+      redactToolErrors: false, // tool errors keep their real text (the model reads them to recover)
+      onError: (e) => {
+        console.error("[chat]", e);
+        return "Genie couldn't reach the AI model just now (the free tier may be busy). Please tap Retry";
+      },
+    }),
+  });
 }

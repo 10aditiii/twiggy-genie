@@ -17,6 +17,20 @@ function base(name: string) {
 /** How many calls fell back to another model (reported by the eval script). */
 export const llmStats = { fallbacks: 0 };
 
+// If a model hasn't started answering within this time, move on to the next one instead of
+// leaving the user looking at a silent chat (free-tier models can stall for 20 s or more).
+const FIRST_BYTE_TIMEOUT_MS = Number(process.env.LLM_FIRST_BYTE_TIMEOUT_MS ?? 15_000);
+
+function withTimeout<T>(p: PromiseLike<T>, ms: number, label: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error(`${label} did not start answering within ${ms / 1000}s`)), ms);
+    Promise.resolve(p).then(
+      (v) => { clearTimeout(t); resolve(v); },
+      (e) => { clearTimeout(t); reject(e); },
+    );
+  });
+}
+
 export function getModel(): LanguageModel {
   const primary = process.env.LLM_MODEL || DEFAULT_MODEL;
   const fallbacks = (process.env.LLM_FALLBACK_MODELS ?? DEFAULT_FALLBACKS).split(",").map((s) => s.trim()).filter((s) => s && s !== primary).map(base);
@@ -42,13 +56,15 @@ export function getModel(): LanguageModel {
       },
       wrapStream: async ({ doStream, params }) => {
         try {
-          return await doStream();
+          return await withTimeout(doStream(), FIRST_BYTE_TIMEOUT_MS, primary);
         } catch (e) {
-          for (const m of fallbacks) {
+          for (const [i, m] of fallbacks.entries()) {
             try {
-              console.warn(`[llm] ${primary} stream failed, trying ${m.modelId}`);
+              console.warn(`[llm] ${primary} stream failed (${(e as Error).message?.slice(0, 80)}), trying ${m.modelId}`);
               llmStats.fallbacks++;
-              return await m.doStream(params);
+              // The last model gets no timeout: a slow answer beats no answer.
+              const call = m.doStream(params);
+              return await (i < fallbacks.length - 1 ? withTimeout(call, FIRST_BYTE_TIMEOUT_MS, m.modelId) : call);
             } catch (e2) {
               e = e2;
             }
