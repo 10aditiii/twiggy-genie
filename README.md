@@ -58,13 +58,13 @@ Every tool has a Zod input schema and returns the typed envelope `{ ok, data } |
 |---|---|---|
 | M1 | Auth + profile (diet incl. Jain/eggetarian, allergens, budget, address), per-user carts/orders | ✅ |
 | M2 | Search filters (cuisine, price, rating, veg-only, spice, ETA), ETA = prep + distance travel, menus, carts, lifecycle simulator, closed restaurants (`is_open: false`) blocked | ✅ (listed hours shown, not enforced: see Known gaps) |
-| M3 | MCP server, 8 tools, typed schemas, bearer auth, confirmation flow | ✅ |
+| M3 | MCP server, 8 required tools + 3 extras, typed input and per-tool output schemas (`src/mcp/outputs.ts`), bearer auth, confirmation flow | ✅ |
 | M4 | Genie: multi-turn edits, one clarifying question, preview + explicit yes, always ends with a reply | ✅ (8/8 multi-turn checks) |
 | M5 | Guardrails in code: allergens, diet, ₹2,000 re-confirm, injected descriptions | ✅ |
 | M6 | Eval script over real MCP with metrics | ✅ (results below) |
 | G1 | Streaming replies + readable tool-call trace | ✅ |
 | G2 | Preference memory: "my usual" / "wahi jo pichli baar" reorders from `get_order_history`, re-checked against the current profile | ✅ |
-| G3 | Live order tracking in the UI | ✅ polling every 10 s (not SSE) |
+| G3 | Live order tracking pushed over SSE (`/api/orders/[id]/stream`) to the tracker beside the chat | ✅ |
 | Bonus | Hinglish: understands and replies in Hinglish, Hindi allergy words (moongphali, kaju, doodh, anda, maida, jhinga) enforced by the server, Hinglish yes/no at the confirmation step | ✅ |
 | Extra | "Why this fits" line on every pick, built only from tool results | ✅ |
 
@@ -81,6 +81,10 @@ Model: `gemini-3.5-flash-lite` (free tier), with automatic fallback to `gemini-3
 | 3 | + search fixes (plurals, retry without query words) | **40 / 45 (89%)** | 0 | 2.9 | 17.0 s | 725k / 8.3k | $0 (≈ $0.24) |
 
 | 4 (25 Dec evening) | + step budget (3 searches max, last step must reply), ask-before-search, diet-only requests preview | the 5 run-3 failures: **5 / 5**; 8-case regression sample: **8 / 8** | 0 | 3.2 | 13.2 s | 95k / 0.8k (failing five) | $0 (≈ $0.03) |
+
+| 5 (25 Dec, final, **live site**) | all of the above, full 45 cases against https://twiggy-genie-one-flax.vercel.app | **45 / 45 (100%)** | 0 | 2.7 | 12.5 s | 820k / 7.4k | $0 (≈ $0.26) |
+
+Run 5 is the final full run: 40/40 provided intents and 5/5 traps, 16 impossible cases handled honestly, 0 runtime errors, 6 calls served by the fallback model (`evals/run5-full-live.json`). The live site redeployed twice during the run (output schemas, then SSE tracking), so early cases ran on the build just before those two changes; neither touches agent behaviour. One run on a free-tier model is a sample, not a guarantee.
 
 Run 4 reran only the failing cases plus a regression sample, to save free-tier quota, so it is not a full 45-case run. Files: `evals/run4-failing-five.json`, `evals/run4-regression-sample.json`.
 
@@ -113,8 +117,7 @@ Guardrail smoke test without an LLM (`npx tsx scripts/smoke-mcp.ts`): 18/18 chec
 ## Known gaps
 
 - **Opening hours are shown, not enforced.** Each restaurant returns `open_hours` and `within_listed_hours_now` (India time, handles 18:00-02:00), but only `is_open: false` blocks orders, as the dataset README says. Enforcing the clock could break the graders' tests (`add_to_cart` with D0001) if they run late at night.
-- **Tracking polls every 10 s**; there is no SSE push.
-- **One generic MCP output schema** (`{ ok, data | error }`) instead of one per tool.
+- **SSE streams last about 50 s** (Vercel's function limit); the browser reconnects by itself. Status updates go to the tracker panel next to the chat, not into the chat messages.
 - **No rate limit** on `/api/eval/token`.
 - **Chat-stated allergies last for the chat only.** They are enforced through `avoid_allergens`, and Genie suggests adding them to the profile.
 - **Free-tier Gemini** can be slow at busy times; the fallback chain keeps it answering.

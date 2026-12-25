@@ -71,7 +71,7 @@ No background jobs: status is a pure function of minutes since `placed_at` (`src
 - **No delivery fee.** Keeps "under ₹300" unambiguous: the total the user sees is exactly what is compared to their limit and to ₹2,000.
 - **Stateless MCP + JSON responses.** Works on serverless without sticky sessions; we lose server-initiated notifications (not needed for these tools).
 - **Extra tools** (`update_cart_item`, `clear_cart`, `get_order_history`) beyond the required 8, for multi-turn edits and preference memory. The 8 required names are unchanged.
-- **Polling, not push, for live tracking** in the cart panel (every 10 s). Simple and serverless-friendly; SSE would be the next step.
+- **SSE for live tracking.** `/api/orders/[id]/stream` checks every 3 s and pushes only changes; each stream ends after ~50 s (serverless limit) and EventSource reconnects. No WebSocket server needed.
 - **Keyword search, not embeddings.** 3,000 dishes and clear names make keyword + structured filters enough, and predictable for evals.
 - **Step budget in code.** `agentPrepareStep` (`src/lib/agent.ts`) switches search off after 3 calls and gives the last of 10 steps no tools, so Genie always ends with a reply. Used by `/api/chat`, `scripts/eval.ts` and `scripts/multiturn.ts`.
 - **Chat-stated allergies as a tool argument.** `avoid_allergens` on `search_restaurants`, `get_menu` and `add_to_cart` is merged into the profile's allergens for that call (Hindi words like "moongphali" are normalised), so the server enforces it. The saved profile is not changed silently.

@@ -28,3 +28,5 @@ Format: **Decision**, alternatives, why.
 24. **Hindi allergen words mapped in `normalizeAllergen`.** Why: "moongphali" must block peanut dishes in code, not only in the model's understanding.
 25. **Hinglish yes/no in the confirmation gate, with negation winning.** Why: "haan kar do" is a yes, but "haan lekin do kar do" (yes but make it two) is an edit, not consent.
 26. **Opening hours still informational (`within_listed_hours_now`), checked again on 25 Dec.** Why: the dataset README only says `is_open: false` must not take orders, and its tests use R001/D0001, which would fail at night if hours were enforced.
+27. **Per-tool MCP output schemas, as loose objects.** Alt: one generic envelope (before); strict schemas for every nested field. Why: clients get typed key fields (confirmation_id, status enum, safe_for_user), while extra fields like notes don't break validation.
+28. **SSE, not WebSocket, for live tracking.** Why: one-way server-to-browser updates only; works on Vercel functions with no extra server. Streams end after ~50 s and EventSource reconnects.
