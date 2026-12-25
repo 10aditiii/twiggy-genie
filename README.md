@@ -69,6 +69,8 @@ Every tool has a Zod input schema and returns the typed envelope `{ ok, data } |
 | G3 | Live order tracking pushed over SSE (`/api/orders/[id]/stream`) to the tracker beside the chat | ✅ |
 | Bonus | Hinglish: understands and replies in Hinglish, Hindi allergy words (moongphali, kaju, doodh, anda, maida, jhinga) enforced by the server, Hinglish yes/no at the confirmation step | ✅ |
 | Extra | "Why this fits" line on every pick, built only from tool results | ✅ |
+| Bonus | Voice ordering: 🎤 speech in and 🔈 read-aloud out with the browser's Web Speech API (en-IN). The transcript is sent like typed text, so a spoken "yes" goes through the same confirmation gate. Buttons hide when the browser has no support | ✅ (checked with a simulated mic in headless Chromium; real-mic test by me below) |
+| Bonus | Time-of-day starters in India time: breakfast, lunch, snacks, dinner, late night (`src/lib/suggestions.ts`) | ✅ |
 
 ## Evals
 
@@ -119,6 +121,7 @@ Guardrail smoke test without an LLM (`npx tsx scripts/smoke-mcp.ts`): 18/18 chec
 ## Known gaps
 
 - **Opening hours are shown, not enforced.** Each restaurant returns `open_hours` and `within_listed_hours_now` (India time, handles 18:00-02:00), but only `is_open: false` blocks orders, as the dataset README says. Enforcing the clock could break the graders' tests (`add_to_cart` with D0001) if they run late at night.
+- **Voice depends on the browser.** Chrome and Edge support speech input; Firefox doesn't, so the mic button is hidden there and typing works as usual. Recognition runs in the browser (Chrome sends audio to Google's speech service).
 - **SSE streams last about 50 s** (Vercel's function limit); the browser reconnects by itself. Status updates go to the tracker panel next to the chat, not into the chat messages.
 - **No rate limit** on `/api/eval/token`.
 - **Chat-stated allergies last for the chat only.** They are enforced through `avoid_allergens`, and Genie suggests adding them to the profile.
