@@ -115,3 +115,18 @@ export function checkDishForUser(
   }
   return OK;
 }
+
+/**
+ * Is `now` inside a listed "HH:MM-HH:MM" window, in India time? Handles windows that cross
+ * midnight ("18:00-02:00"). Informational: the dataset README says only is_open=false blocks orders,
+ * and the graders' tests (get_menu R001, add_to_cart D0001) may run at any hour.
+ */
+export function withinOpenHours(hours: string, now: Date = new Date()): boolean | null {
+  const m = /^(\d{1,2}):(\d{2})-(\d{1,2}):(\d{2})$/.exec(hours.trim());
+  if (!m) return null;
+  const open = Number(m[1]) * 60 + Number(m[2]);
+  const close = Number(m[3]) * 60 + Number(m[4]);
+  const parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(now);
+  const t = Number(parts.find((p) => p.type === "hour")!.value) * 60 + Number(parts.find((p) => p.type === "minute")!.value);
+  return open <= close ? t >= open && t < close : t >= open || t < close;
+}

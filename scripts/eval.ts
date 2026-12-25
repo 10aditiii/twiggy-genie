@@ -10,9 +10,9 @@
 import "dotenv/config";
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { createMCPClient } from "@ai-sdk/mcp";
-import { generateText, isStepCount, type ModelMessage, type ToolSet } from "ai";
+import { generateText, type ModelMessage, type ToolSet } from "ai";
 import { getModel, modelLabel, PRICE_PER_M, llmStats } from "../src/lib/llm";
-import { systemPrompt, withConfirmationGate } from "../src/lib/agent";
+import { agentLoopSettings, systemPrompt, withConfirmationGate } from "../src/lib/agent";
 import { checkDishForUser, HIGH_VALUE_THRESHOLD, type Diet } from "../src/lib/constraints";
 import { CITY_CENTERS } from "../src/lib/eta";
 
@@ -101,12 +101,13 @@ async function runOne(intent: Intent) {
 
   async function turn(n: number, userText: string) {
     messages.push({ role: "user", content: userText });
+    const tools = withConfirmationGate(mcpTools, userText);
     const r = await generateText({
       model: getModel(),
       instructions: systemPrompt(profile),
       messages,
-      tools: withConfirmationGate(mcpTools, userText),
-      stopWhen: isStepCount(10),
+      tools,
+      ...agentLoopSettings(tools),
       maxRetries: 4,
     });
     for (const s of r.steps) for (const tr of s.toolResults) {

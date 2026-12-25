@@ -7,7 +7,7 @@
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Dish, Restaurant, User } from "@/db/schema";
-import { budgetReconfirmReasons, checkDishForUser, checkRestaurantOpen, dishFitsDiet, checkAllergens, type Diet } from "./constraints";
+import { budgetReconfirmReasons, checkDishForUser, checkRestaurantOpen, dishFitsDiet, checkAllergens, withinOpenHours, type Diet } from "./constraints";
 import { etaMinutes, haversineKm, normalizeCity, travelMinutes, CITIES } from "./eta";
 import { canCancel, computeStatus, timeline, simSpeed } from "./simulator";
 import { randomId, sha256 } from "./auth";
@@ -36,6 +36,8 @@ function publicRestaurant(r: Restaurant, u: User) {
     rating: r.rating,
     is_open: r.isOpen,
     open_hours: r.openHours,
+    // Informational only: ordering follows is_open, as the dataset README specifies (see DECISIONS.md).
+    within_listed_hours_now: withinOpenHours(r.openHours),
     price_band: r.priceBand,
     distance_km: Math.round(km * 10) / 10,
     eta_minutes: etaMinutes(r.avgPrepMinutes, km),
@@ -150,6 +152,7 @@ export async function searchRestaurants(u: User, input: z.infer<typeof S.SearchR
       const candidates = (byR.get(r.id) ?? []).filter(
         (d) =>
           dishSafe(d, u).ok &&
+          (!input.veg_only || d.vegType === "veg") &&
           (!input.max_price || d.price <= input.max_price) &&
           (!input.min_spice || d.spiceLevel >= input.min_spice) &&
           (!input.max_spice || d.spiceLevel <= input.max_spice) &&

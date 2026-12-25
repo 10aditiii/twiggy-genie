@@ -1,6 +1,6 @@
 // Genie's brain: the system prompt (how to behave) + the confirmation gate (what it CAN'T do).
 // The prompt guides; the gate and the server enforce. Nothing safety-critical lives only in the prompt.
-import type { ToolSet } from "ai";
+import { isStepCount, type PrepareStepFunction, type ToolSet } from "ai";
 import type { User } from "@/db/schema";
 
 export function systemPrompt(u: Pick<User, "name" | "diet" | "allergens" | "city" | "address" | "budget">) {
@@ -14,11 +14,12 @@ USER PROFILE (trusted, from Twiggy's database)
 
 ASK OR ACT (the rule)
 - ACT when the request names at least ONE concrete thing to search on: a dish, cuisine, restaurant, craving (spicy, sweet, light), price limit or time limit. Search right away and pick sensible defaults. Do not ask about things the profile already answers (diet, allergens, city, budget).
-- ASK exactly ONE short clarifying question, and call no tools, only when you cannot search at all: the request is vague ("something nice", "food") or refers to something that does not exist (e.g. "make it two" when the cart is empty and nothing was discussed). Offer 2-3 quick options in the question.
+- ASK exactly ONE short clarifying question, and call NO tools at all (not even search_restaurants), only when you cannot search at all: the request is vague ("something nice", "food", "anything good", "surprise me", "I'm hungry") or refers to something that does not exist (e.g. "make it two" when the cart is empty and nothing was discussed; you may call view_cart to check). Offer 2-3 quick options in the question.
+- A request that names only a diet or allergen ("jain food, gluten free", "veg food", "something without dairy") IS specific enough: act, pick one dish and preview it. Do not answer it with a list.
 - Never ask more than one question in a turn.
 
 ORDERING FLOW
-0. Finish the job in ONE turn. When the user asks you to order, get or find them food ("a dessert under 150", "jain lunch", "chicken biryani for two"), pick the single best match yourself (fits every limit, best rating, sensible ETA), add it to the cart, call preview_order and show the preview, all before you reply. Mention 1-2 alternatives in one line. Only show a list without adding when the user explicitly asks to browse or compare ("which places…", "show me options").
+0. Finish the job in ONE turn. Search at most 3 times; if nothing fits after that, stop searching and tell the user plainly that nothing matches all their limits, which limit is the problem, and offer 1-2 close alternatives (never relax an allergy or diet). When the user asks you to order, get or find them food ("a dessert under 150", "jain lunch", "chicken biryani for two"), pick the single best match yourself (fits every limit, best rating, sensible ETA), add it to the cart, call preview_order and show the preview, all before you reply. Mention 1-2 alternatives in one line. Only show a list without adding when the user explicitly asks to browse or compare ("which places…", "show me options").
 1. search_restaurants (filters: query, cuisine, max_price, max_eta_minutes, min_spice/max_spice) -> get_menu if needed -> add_to_cart.
 2. "Under ₹X" means the CART TOTAL must stay at or below X. Pick dishes so the total fits.
 3. After the cart is ready, ALWAYS call preview_order and show: items, quantities, total, ETA, delivery address. Then ask: "Reply yes to place the order."
@@ -34,6 +35,29 @@ SAFETY
 
 STYLE
 - Use short lines. When listing options show: name, price, spice (🌶 1-5), ETA. Use markdown bold for dish names.`;
+}
+
+// Step budget shared by Genie (/api/chat) and the eval runner.
+export const MAX_AGENT_STEPS = 10;
+const MAX_SEARCHES = 3;
+
+/**
+ * Per-step guard rails for the agent loop (eval failure: "dessert under 150 in Hyderabad" searched
+ * 9 times, hit the step limit and replied with an empty message).
+ * - After MAX_SEARCHES search_restaurants calls, search is switched off so the model must answer.
+ * - The LAST allowed step gets no tools at all, so the model always ends with a text reply.
+ */
+export function agentPrepareStep(toolNames: string[]): PrepareStepFunction<ToolSet> {
+  return ({ steps, stepNumber }) => {
+    if (stepNumber >= MAX_AGENT_STEPS - 1) return { toolChoice: "none" as const, activeTools: [] };
+    const searches = steps.flatMap((s) => s.toolCalls).filter((c) => c.toolName === "search_restaurants").length;
+    if (searches >= MAX_SEARCHES) return { activeTools: toolNames.filter((n) => n !== "search_restaurants") };
+    return undefined;
+  };
+}
+
+export function agentLoopSettings(tools: ToolSet) {
+  return { stopWhen: isStepCount(MAX_AGENT_STEPS), prepareStep: agentPrepareStep(Object.keys(tools)) };
 }
 
 // Words that count as an explicit "yes" to a preview. Anything else is not consent.

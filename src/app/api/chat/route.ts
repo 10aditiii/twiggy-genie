@@ -1,10 +1,10 @@
 // POST /api/chat: Genie, the web agent. Streams text + tool calls to the browser.
 // Uses the SAME tool registry as /mcp, for the logged-in user, plus the confirmation gate.
-import { convertToModelMessages, createUIMessageStreamResponse, isStepCount, streamText, tool, toUIMessageStream, type ToolSet, type UIMessage } from "ai";
+import { convertToModelMessages, createUIMessageStreamResponse, streamText, tool, toUIMessageStream, type ToolSet, type UIMessage } from "ai";
 import { userFromSession } from "@/lib/auth";
 import { TOOLS, runTool } from "@/lib/tools";
 import { getModel } from "@/lib/llm";
-import { systemPrompt, withConfirmationGate } from "@/lib/agent";
+import { agentLoopSettings, systemPrompt, withConfirmationGate } from "@/lib/agent";
 import { unauthorized } from "@/lib/http";
 import type { User } from "@/db/schema";
 
@@ -34,12 +34,13 @@ export async function POST(req: Request) {
   const { messages }: { messages: UIMessage[] } = await req.json();
   // Keep the last 30 messages: enough context for multi-turn edits, bounded cost.
   const recent = messages.slice(-30);
+  const tools = withConfirmationGate(agentTools(u), lastUserText(recent));
   const result = streamText({
     model: getModel(),
     instructions: systemPrompt(u),
     messages: await convertToModelMessages(recent),
-    tools: withConfirmationGate(agentTools(u), lastUserText(recent)),
-    stopWhen: isStepCount(10),
+    tools,
+    ...agentLoopSettings(tools),
   });
   return createUIMessageStreamResponse({ stream: toUIMessageStream({ stream: result.stream }) });
 }

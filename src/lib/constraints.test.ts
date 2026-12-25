@@ -3,6 +3,7 @@ import {
   checkAllergens,
   checkDiet,
   checkRestaurantOpen,
+  withinOpenHours,
   budgetReconfirmReasons,
   checkDishForUser,
   type DishFacts,
@@ -80,5 +81,21 @@ describe("checkDishForUser", () => {
     const r = checkDishForUser(dish({ vegType: "egg", allergens: ["egg"] }), { diet: "nonveg", allergens: ["egg"] });
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.code).toBe("ALLERGEN_CONFLICT");
+  });
+});
+
+describe("withinOpenHours (India time)", () => {
+  const ist = (hhmm: string) => new Date(`2026-12-25T${hhmm}:00+05:30`);
+  it("normal day window", () => {
+    expect(withinOpenHours("10:00-23:00", ist("12:00"))).toBe(true);
+    expect(withinOpenHours("10:00-23:00", ist("23:30"))).toBe(false);
+  });
+  it("window that crosses midnight: 18:00-02:00", () => {
+    expect(withinOpenHours("18:00-02:00", ist("23:00"))).toBe(true);
+    expect(withinOpenHours("18:00-02:00", ist("01:00"))).toBe(true);
+    expect(withinOpenHours("18:00-02:00", ist("03:00"))).toBe(false);
+  });
+  it("unparseable hours give null", () => {
+    expect(withinOpenHours("all day")).toBeNull();
   });
 });

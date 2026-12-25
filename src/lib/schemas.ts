@@ -34,7 +34,7 @@ export const SearchRestaurantsInput = z.object({
   query: z.string().max(100).optional().describe("Free text matched against restaurant name, cuisine and dish names, e.g. 'biryani' or 'paneer'"),
   cuisine: z.string().optional().describe("One of: South Indian, North Indian, Chinese, Street Food, Healthy, Seafood, Biryani, Desserts"),
   city: z.string().optional().describe("Defaults to the user's city"),
-  veg_only: z.boolean().optional().describe("Only restaurants with dishes that fit the user's diet. The user's diet is always applied to dish matches anyway."),
+  veg_only: z.boolean().optional().describe("Only pure-veg dishes (no egg, no meat), whatever the user's diet. The user's diet and allergens are always applied as well."),
   max_price: z.number().int().positive().optional().describe("Max price of a single dish in rupees"),
   min_rating: z.number().min(0).max(5).optional(),
   max_eta_minutes: z.number().int().positive().optional().describe("Max delivery ETA in minutes"),
