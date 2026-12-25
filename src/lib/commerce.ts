@@ -181,7 +181,7 @@ export async function searchRestaurants(profileUser: User, input: z.infer<typeof
   if (out.length === 0 && q.length > 0) {
     out = run([]);
     if (out.length)
-      queryNote = `No dish or restaurant name matched "${input.query.trim()}", so these are all open restaurants matching the other filters and the user's diet and allergens. `;
+      queryNote = `No dish or restaurant name matched "${input.query?.trim()}", so these are all open restaurants matching the other filters and the user's diet and allergens. `;
   }
   out.sort((a, b) => b._score - a._score);
   const results = out.slice(0, input.limit ?? 8).map(({ _score, ...rest }) => {
