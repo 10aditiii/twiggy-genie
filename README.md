@@ -23,6 +23,8 @@ Logged-in users can also create a personal token on the **Profile** page.
 
 **Use it from MCP Inspector:** `npx @modelcontextprotocol/inspector`, transport *Streamable HTTP*, URL `https://twiggy-genie-one-flax.vercel.app/mcp`, header `Authorization: Bearer tw_...`.
 
+**Recording (4 min, no sound):** [docs/mcp-inspector-demo.mp4](docs/mcp-inspector-demo.mp4). MCP Inspector on my PC against the live `/mcp`: clear cart, `search_restaurants` "gulab jamun", `get_menu` R031, `add_to_cart` D0751, `update_cart_item` to 2, `view_cart` (₹374), `preview_order`, `place_order` (`ord_XhMuHM5SOR4`), the same confirmation id refused with `CONFIRMATION_USED`, and `track_order` showing PLACED.
+
 **Real-client run (25 Dec, MCP Inspector v1.0.9 on my Windows PC, against the live `/mcp`):** connected as `twiggy` 1.0.0 and listed all 11 tools with their input and output schemas. Ran `search_restaurants` (result "Valid according to output schema"), `get_menu` on R031, `add_to_cart` with D0751, `preview_order`, then `place_order` (order `ord_Kd9UVYxgM9Q`). Calling `place_order` again with the same confirmation id was rejected with `CONFIRMATION_USED`. `track_order` showed the order move from PLACED to ACCEPTED.
 
 **Use it from Claude Desktop** (`claude_desktop_config.json`):
@@ -160,6 +162,7 @@ AI tools were allowed in this round, and I used Claude (in a claude.ai project) 
 - Prepared a study guide and exercises so I can explain and change every part.
 
 **My review**
+- 25 Dec, around 8:45 PM IST: recorded the MCP Inspector flow against the live `/mcp` ([recording](docs/mcp-inspector-demo.mp4)): search, menu, add, quantity update, view cart, preview, place, the reused confirmation id refused, and tracking.
 - 25 Dec, 8:29 PM IST: pulled commit `8b8f666` on my PC and ran `npm test`: 59/59 unit tests passed.
 - 25 Dec, just before 8:30 PM IST: tested the live Genie chat by hand, with typing and a real microphone. Hinglish search, "make it two", a Hinglish no, placing the order, the chicken refusal for a veg profile and "my usual" all worked. I found that voice sent one spoken sentence as about 13 messages, which made turns overlap on one cart (clashing totals, a ₹0 preview, an error). Fixed in `cfeb675`.
 - 25 Dec, 7:36 PM IST: ran the MCP flow in MCP Inspector v1.0.9 on my PC against the live `/mcp` (search, menu, add, preview, place, reused id rejected, track PLACED → ACCEPTED). Details in the Test logins section above.
