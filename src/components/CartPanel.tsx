@@ -31,12 +31,18 @@ export function CartPanel({ refreshKey, onAsk }: { refreshKey: number; onAsk: (t
   }, []);
 
   useEffect(() => { void load(); }, [load, refreshKey]);
-  // Live tracking: poll every 10s while the latest order is still moving.
+  // Live tracking (G3): the server pushes status changes over SSE while the order is moving.
+  // EventSource reconnects by itself when the serverless stream ends (~50 s).
+  const orderId = order?.order_id;
+  const moving = !!order && !["DELIVERED", "CANCELLED"].includes(order.status);
   useEffect(() => {
-    if (!order || ["DELIVERED", "CANCELLED"].includes(order.status)) return;
-    const id = setInterval(load, 10_000);
-    return () => clearInterval(id);
-  }, [order, load]);
+    if (!orderId || !moving) return;
+    const es = new EventSource(`/api/orders/${orderId}/stream`);
+    es.addEventListener("status", (e) => setOrder(JSON.parse((e as MessageEvent).data)));
+    es.addEventListener("done", () => es.close());
+    es.addEventListener("error", () => { if (es.readyState === EventSource.CLOSED) void load(); });
+    return () => es.close();
+  }, [orderId, moving, load]);
 
   const over = cart && cart.total > cart.budget;
   return (
