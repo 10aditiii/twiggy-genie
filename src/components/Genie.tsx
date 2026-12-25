@@ -7,13 +7,8 @@ import ReactMarkdown from "react-markdown";
 import { ToolTrace } from "./ToolTrace";
 import { CartPanel } from "./CartPanel";
 import type { Me } from "./useMe";
-
-const SUGGESTIONS = [
-  "Something spicy under ₹300 that arrives in 30 minutes",
-  "A light lunch, nothing too heavy",
-  "Biryani for two",
-  "What did I order last time?",
-];
+import { useVoice } from "./useVoice";
+import { suggestionsFor } from "@/lib/suggestions";
 
 export function Genie({ me, onLogout }: { me: Me; onLogout: () => void }) {
   const [input, setInput] = useState("");
@@ -21,17 +16,30 @@ export function Genie({ me, onLogout }: { me: Me; onLogout: () => void }) {
   const { messages, sendMessage, status, error } = useChat({ onFinish: () => setRefreshKey((k) => k + 1) });
   const bottom = useRef<HTMLDivElement>(null);
   const busy = status === "submitted" || status === "streaming";
+  // Starters for the time of day in India (computed in the browser, refreshed each render).
+  const tod = suggestionsFor();
 
   // Refresh the cart as soon as any cart-changing tool finishes (not only at the end of the reply).
   const toolDone = messages.flatMap((m) => m.parts).filter((p) => p.type.startsWith("tool-") && "state" in p && p.state === "output-available").length;
-  useEffect(() => setRefreshKey((k) => k + 1), [toolDone]);
-  useEffect(() => bottom.current?.scrollIntoView({ behavior: "smooth" }), [messages, status]);
+  useEffect(() => { setRefreshKey((k) => k + 1); }, [toolDone]);
+  // Braces matter: newer Chrome returns a Promise from scrollIntoView, and an effect must not return one.
+  useEffect(() => { bottom.current?.scrollIntoView({ behavior: "smooth" }); }, [messages, status]);
 
   const send = (text: string) => {
     if (!text.trim() || busy) return;
     void sendMessage({ text });
     setInput("");
   };
+  // Voice: a transcript is sent exactly like typed text (same /api/chat, same confirmation gate).
+  const voice = useVoice(send);
+  const lastSpoken = useRef("");
+  useEffect(() => {
+    if (status !== "ready") return;
+    const m = messages[messages.length - 1];
+    if (m?.role !== "assistant" || lastSpoken.current === m.id) return;
+    lastSpoken.current = m.id;
+    voice.speak(m.parts.map((p) => (p.type === "text" ? p.text : "")).join(" "));
+  }, [status, messages, voice]);
 
   // Show a "Yes, place it" quick reply when the last thing Genie did was a successful preview.
   const last = messages[messages.length - 1];
@@ -64,8 +72,9 @@ export function Genie({ me, onLogout }: { me: Me; onLogout: () => void }) {
                 <div className="py-10 text-center">
                   <p className="text-lg font-medium">What are you craving?</p>
                   <p className="mt-1 text-sm text-stone-500">I&apos;ll only show food that fits your {me.diet} diet{me.allergens.length ? ` and avoids ${me.allergens.join(", ")}` : ""}.</p>
-                  <div className="mt-6 flex flex-wrap justify-center gap-2">
-                    {SUGGESTIONS.map((s) => (
+                  <p className="mt-5 text-xs font-medium uppercase tracking-wide text-stone-400">{tod.label}</p>
+                  <div className="mt-2 flex flex-wrap justify-center gap-2">
+                    {tod.starters.map((s) => (
                       <button key={s} onClick={() => send(s)} className="rounded-full border border-stone-200 bg-white px-3.5 py-1.5 text-sm text-stone-700 hover:border-brand-500 hover:text-brand-700">{s}</button>
                     ))}
                   </div>
@@ -103,8 +112,17 @@ export function Genie({ me, onLogout }: { me: Me; onLogout: () => void }) {
                   <button onClick={() => send("Wait, I want to change something")} className="rounded-full border border-stone-300 px-4 py-1.5 text-sm text-stone-700">Change something</button>
                 </div>
               )}
+              {voice.voiceError && <p className="mb-2 text-xs text-red-600">{voice.voiceError} You can still type.</p>}
               <form onSubmit={(e) => { e.preventDefault(); send(input); }} className="flex gap-2">
-                <input value={input} onChange={(e) => setInput(e.target.value)} placeholder="e.g. paneer something under ₹250, not too spicy"
+                {voice.canListen && (
+                  <button type="button" onClick={voice.listen} disabled={busy} title={voice.listening ? "Stop listening" : "Speak your order"} aria-label="Voice input"
+                    className={`rounded-xl border px-3 text-lg disabled:opacity-50 ${voice.listening ? "animate-pulse border-red-400 bg-red-50" : "border-stone-300 hover:bg-stone-50"}`}>🎤</button>
+                )}
+                {voice.canSpeak && (
+                  <button type="button" onClick={voice.toggleSpeak} title={voice.speakOn ? "Stop reading replies aloud" : "Read replies aloud"} aria-label="Read replies aloud"
+                    className={`rounded-xl border px-3 text-lg ${voice.speakOn ? "border-brand-500 bg-brand-50" : "border-stone-300 hover:bg-stone-50"}`}>{voice.speakOn ? "🔊" : "🔈"}</button>
+                )}
+                <input value={input} onChange={(e) => setInput(e.target.value)} placeholder={voice.listening ? "Listening… speak now" : "e.g. paneer something under ₹250, not too spicy"}
                   className="flex-1 rounded-xl border border-stone-300 px-4 py-2.5 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100" />
                 <button disabled={busy || !input.trim()} className="rounded-xl bg-brand-500 px-5 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-50">Send</button>
               </form>
