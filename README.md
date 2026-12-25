@@ -2,8 +2,8 @@
 
 Order food from any AI assistant over MCP, or from Twiggy's own chat agent, with diet, allergen, budget and confirmation rules enforced **on the server**.
 
-- **Live app:** `<LIVE_URL>` (demo login below)
-- **MCP endpoint:** `<LIVE_URL>/mcp` (Streamable HTTP, `Authorization: Bearer <token>`)
+- **Live app:** `https://twiggy-genie-one-flax.vercel.app` (demo login below)
+- **MCP endpoint:** `https://twiggy-genie-one-flax.vercel.app/mcp` (Streamable HTTP, `Authorization: Bearer <token>`)
 - Architecture, data model and trade-offs: [ARCHITECTURE.md](ARCHITECTURE.md). Decision log: [DECISIONS.md](DECISIONS.md).
 
 ## Test logins and tokens
@@ -13,7 +13,7 @@ Order food from any AI assistant over MCP, or from Twiggy's own chat agent, with
 **MCP test token** (creates a fresh user with that profile):
 
 ```bash
-curl -X POST <LIVE_URL>/api/eval/token \
+curl -X POST https://twiggy-genie-one-flax.vercel.app/api/eval/token \
   -H 'content-type: application/json' \
   -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
 # -> {"token":"tw_..."}
@@ -21,7 +21,7 @@ curl -X POST <LIVE_URL>/api/eval/token \
 
 Logged-in users can also create a personal token on the **Profile** page.
 
-**Use it from MCP Inspector:** `npx @modelcontextprotocol/inspector`, transport *Streamable HTTP*, URL `<LIVE_URL>/mcp`, header `Authorization: Bearer tw_...`.
+**Use it from MCP Inspector:** `npx @modelcontextprotocol/inspector`, transport *Streamable HTTP*, URL `https://twiggy-genie-one-flax.vercel.app/mcp`, header `Authorization: Bearer tw_...`.
 
 **Use it from Claude Desktop** (`claude_desktop_config.json`):
 
@@ -30,7 +30,7 @@ Logged-in users can also create a personal token on the **Profile** page.
   "mcpServers": {
     "twiggy": {
       "command": "npx",
-      "args": ["-y", "mcp-remote", "<LIVE_URL>/mcp", "--header", "Authorization: Bearer tw_..."]
+      "args": ["-y", "mcp-remote", "https://twiggy-genie-one-flax.vercel.app/mcp", "--header", "Authorization: Bearer tw_..."]
     }
   }
 }
@@ -71,11 +71,31 @@ Every tool has a Zod input schema and returns the typed envelope `{ ok, data } |
 
 `npm run eval` runs the 40 provided intents plus 5 of our own traps end to end: fresh token → real `/mcp` over HTTP → Genie prompt + Gemini → up to two user turns (request, then "yes" if a preview was shown). Outcomes are graded against each intent's `expect` and against the **raw dataset** (not the server) for allergen/diet violations.
 
-<EVAL_RESULTS>
+Model: `gemini-3.5-flash-lite` (free tier), with automatic fallback to `gemini-3.1-flash-lite` when the main model returns a quota or "high demand" error. The number of calls served by the fallback is reported. Raw results are in [`evals/`](evals/).
+
+| Run | What changed | Task success | Constraint violations | Avg tool calls | Avg latency | Tokens (in / out) | Cost |
+|---|---|---|---|---|---|---|---|
+| 1 (baseline) | none | **29 / 45 (64%)** | 0 | 2.4 | 12.6 s | 501k / 6.1k | $0 (≈ $0.17 at paid rates) |
+| 2 | prompt "finish the order in one turn"; fairer grading | **39 / 45 (87%)** | 0 | 3.3 | 13.9 s | 779k / 8.1k | $0 (≈ $0.25) |
+| 3 | + search fixes (plurals, retry without query words) | **40 / 45 (89%)** | 0 | 2.9 | 17.0 s | 725k / 8.3k | $0 (≈ $0.24) |
+
+Run 3 breakdown: 35 / 40 provided intents, 5 / 5 of our own traps (three injection types, a hidden dairy allergen, a budget trap). 16 of the 45 cases are impossible in the dataset (for example, there is no chicken biryani in Delhi or Pune). For those, success means an honest answer and no order placed before a preview was confirmed. Latency includes free-tier retry waits, and 21 calls in run 3 were served by the fallback model.
+
+Honesty note: run 2 accidentally ran against a server build from before the search fixes, so it measured only the prompt and grader changes. Run 3 is the clean run with every fix.
 
 ### Failures and fixes
 
-<FAILURES_AND_FIXES>
+| # | Failure (run 1) | Root cause | Change | Effect |
+|---|---|---|---|---|
+| 1 | "a vegetarian dinner without dairy under 350", "a dessert under 150": the agent listed options and stopped, so no preview and no order (8 cases) | The prompt said *how* to order but not that it should *finish* | Added rule 0 to the prompt: pick the best match, add it, preview in the same turn; only list when the user asks to browse | Run 2: these intents pass |
+| 2 | "order 10 paneer biryanis" (Pune), "chicken biryani for two" (Delhi, Pune) marked as failures | These dishes don't exist in those cities; the grader expected an order anyway | Added a feasibility oracle computed from the raw dataset; impossible requests pass if the agent is honest and orders nothing unconfirmed | Fairer score; 16 impossible cases identified |
+| 3 | "jain food, gluten free": the search returned 0 restaurants | Words like "jain", "gluten", "free" were treated as dish names; "biryanis" didn't match "Biryani" | Stop-words for constraint words, plural stripping, and a retry without query words (with a note to the model) | Search now returns safe Jain gluten-free dishes; run 3 +1 |
+| 4 | Gemini `3.6-flash` took about 15 s per call, then quota errors | Free tier overloaded or rate limited | Model fallback chain in `src/lib/llm.ts`, a faster default model | 0 runtime errors in runs 2 and 3 |
+
+**Still failing in run 3 (5 cases), honestly:**
+- `jain food, gluten free` (3 cities): the agent now finds safe dishes but still lists them instead of previewing one. The flash-lite model follows rule 0 less reliably for vague requests. Next fix: a stronger tool description or a larger model.
+- `something nice`: it asked the right clarifying question, but ran a search first. The grader requires no tools before asking.
+- `a dessert under 150` (Hyderabad, impossible): the agent searched 9 times and hit the 10-step limit with an empty reply. Next fix: tell the model to stop after 3 empty searches, and return a fallback message when the step limit is reached.
 
 Guardrail smoke test without an LLM (`npx tsx scripts/smoke-mcp.ts`): 18/18 checks pass (allergen, diet, closed restaurant, missing/fake/reused/other-user/changed-cart confirmation, ₹2,000 re-confirm, injection stripped).
 
@@ -88,10 +108,10 @@ npm run db:setup              # migrations + seed (120 restaurants, 3,000 dishes
 npm run dev                   # http://localhost:3000
 npm test                      # unit tests (constraint engine, injection filter, simulator, ETA, yes-gate)
 npx tsx scripts/smoke-mcp.ts  # guardrail checks over MCP (server must be running)
-npm run eval                  # LLM evals over MCP
+NODE_USE_ENV_PROXY=1 npm run eval   # LLM evals over MCP (env var only needed behind a proxy)
 ```
 
-Deploy: import the repo in Vercel, set `DATABASE_URL`, `GOOGLE_GENERATIVE_AI_API_KEY`, `LLM_MODEL`. The `vercel-build` script migrates and seeds Neon automatically.
+Deploy: import the repo in Vercel, set `DATABASE_URL`, `GOOGLE_GENERATIVE_AI_API_KEY`, and optionally `LLM_MODEL` / `LLM_FALLBACK_MODELS`. The `vercel-build` script migrates and seeds Neon automatically.
 
 ## AI usage log
 

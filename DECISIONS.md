@@ -18,6 +18,8 @@ Format: **Decision**, alternatives, why.
 14. **Status computed from elapsed time.** Alt: cron job or queue. Why: free tier, serverless, deterministic, unit-testable.
 15. **`is_open` decides orders; hours are informational.** Why: avoids time-of-day flakiness in hidden tests (see ARCHITECTURE trade-offs).
 16. **No delivery fee.** Why: "under ₹X" means exactly the cart total.
-17. **Gemini `gemini-3.6-flash` via `LLM_PROVIDER`/`LLM_MODEL` env.** Alt: Groq. Why: free tier with good tool calling; Groq is one env change away (`src/lib/llm.ts`).
+17. **Gemini `gemini-3.5-flash-lite` with a fallback chain, via `LLM_MODEL` / `LLM_FALLBACK_MODELS`.** Alt: `gemini-3.6-flash` (first choice, but about 15 s per call and overloaded on the free tier); Groq. Why: fast, free, decent tool calling; a fallback keeps the live demo up when one model hits quota. Groq is one env change away (`src/lib/llm.ts`).
 18. **Migrate + seed during the Vercel build (`vercel-build`).** Why: no manual DB steps; the seed is idempotent.
 19. **Library versions (checked 21 Dec 2026):** next 16.5.3, react 19.3.1, drizzle-orm 0.45.4, drizzle-kit 0.31.11, @modelcontextprotocol/sdk 1.32.3, ai 7.x, @ai-sdk/google 4.x, zod 4.6.7, bcryptjs 3.0.3, vitest 5.1.2.
+20. **Feasibility oracle in the eval grader.** Alt: grade every intent as "must order". Why: 16 of 45 cases ask for food that doesn't exist in that city; rewarding an invented order would reward the wrong behaviour.
+21. **Grade against the raw dataset, not the server's answers.** Why: if the server had a bug that let an allergen through, a grader trusting the server would miss it.
