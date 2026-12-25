@@ -78,7 +78,7 @@ Every tool has a Zod input schema and returns the typed envelope `{ ok, data } |
 
 `npm run eval` runs the 40 provided intents plus 5 of our own traps end to end: fresh token → real `/mcp` over HTTP → Genie prompt + Gemini → up to two user turns (request, then "yes" if a preview was shown). Outcomes are graded against each intent's `expect` and against the **raw dataset** (not the server) for allergen/diet violations.
 
-Model: `gemini-3.5-flash-lite` (free tier), with automatic fallback to `gemini-3.1-flash-lite` when the main model returns a quota or "high demand" error. The number of calls served by the fallback is reported. Raw results are in [`evals/`](evals/).
+Model: `gemini-3.5-flash-lite` (free tier), with automatic fallback to `gemini-3.1-flash-lite`, then `gemini-3-flash-preview`, when a model returns a quota or "high demand" error or hasn't started answering within 15 s (`src/lib/llm.ts`). Run 6 used `gemini-3.1-flash-lite` as the main model because the default's daily quota was used up. The number of calls served by the fallback is reported. Raw results are in [`evals/`](evals/).
 
 | Run | What changed | Task success | Constraint violations | Avg tool calls | Avg latency | Tokens (in / out) | Cost |
 |---|---|---|---|---|---|---|---|
@@ -131,7 +131,7 @@ Guardrail smoke test without an LLM (`npx tsx scripts/smoke-mcp.ts`): 18/18 chec
 - **SSE streams last about 50 s** (Vercel's function limit); the browser reconnects by itself. Status updates go to the tracker panel next to the chat, not into the chat messages.
 - **No rate limit** on `/api/eval/token`.
 - **Chat-stated allergies last for the chat only.** They are enforced through `avoid_allergens`, and Genie suggests adding them to the profile.
-- **Free-tier Gemini** can be slow at busy times; the fallback chain keeps it answering.
+- **Free-tier Gemini** can be slow or out of daily quota at busy times. The fallback chain moves to the next model after an error or 15 s without an answer, the chat shows "Genie is working on it…" for the whole turn, and if every model fails it shows the error with a Retry button (also when a turn ends with no reply). Quotas reset daily.
 
 ## Run locally
 
@@ -140,7 +140,7 @@ cp .env.example .env          # set DATABASE_URL (local Postgres or Neon) and GO
 npm install
 npm run db:setup              # migrations + seed (120 restaurants, 3,000 dishes, demo user)
 npm run dev                   # http://localhost:3000
-npm test                      # unit tests (constraint engine, injection filter, simulator, ETA, yes-gate)
+npm test                      # 59 unit tests (constraint engine, Hindi allergens, hours, injection filter, simulator, ETA, yes-gate incl. Hinglish, step budget, time-of-day starters)
 npx tsx scripts/smoke-mcp.ts  # guardrail checks over MCP (server must be running)
 NODE_USE_ENV_PROXY=1 npm run eval   # LLM evals over MCP (env var only needed behind a proxy)
 ```
@@ -162,6 +162,7 @@ AI tools were allowed in this round, and I used Claude (in a claude.ai project) 
 - Prepared a study guide and exercises so I can explain and change every part.
 
 **My review**
+- 25 Dec, about 9:25 PM IST: retested voice on the live site with a real microphone. One spoken sentence now sends one message. The first try got no reply; the same request worked a minute later. (Claude then made a turn always show progress and a Retry, commit `51402e2`.)
 - 25 Dec, around 8:45 PM IST: recorded the MCP Inspector flow against the live `/mcp` ([recording](docs/mcp-inspector-demo.mp4)): search, menu, add, quantity update, view cart, preview, place, the reused confirmation id refused, and tracking.
 - 25 Dec, 8:29 PM IST: pulled commit `8b8f666` on my PC and ran `npm test`: 59/59 unit tests passed.
 - 25 Dec, just before 8:30 PM IST: tested the live Genie chat by hand, with typing and a real microphone. Hinglish search, "make it two", a Hinglish no, placing the order, the chicken refusal for a veg profile and "my usual" all worked. I found that voice sent one spoken sentence as about 13 messages, which made turns overlap on one cart (clashing totals, a ₹0 preview, an error). Fixed in `cfeb675`.
