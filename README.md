@@ -148,4 +148,6 @@ AI tools were allowed in this round, and I used Claude (in a claude.ai project) 
 - Prepared a study guide and exercises so I can explain and change every part.
 
 **My review**
-_To be filled in as I complete it._
+- 25 Dec, 7:13 PM IST: cloned the repo on my own Windows PC (Node 22.14), ran `npm install` and `npm test`: 41/41 unit tests passed (the suite at that commit; it has 52 now).
+
+**Claude's re-checks (25 Dec evening):** reran the failing evals and a regression sample, the multi-turn and Hinglish checks, the MCP smoke test and the eval token on the live link. Results are in the Evals section.
