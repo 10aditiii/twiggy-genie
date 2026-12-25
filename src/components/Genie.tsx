@@ -25,8 +25,16 @@ export function Genie({ me, onLogout }: { me: Me; onLogout: () => void }) {
   // Braces matter: newer Chrome returns a Promise from scrollIntoView, and an effect must not return one.
   useEffect(() => { bottom.current?.scrollIntoView({ behavior: "smooth" }); }, [messages, status]);
 
+  // One turn at a time: a ref (not just `busy`) so a second send in the same instant, or from a
+  // voice callback holding an old closure, is refused until Genie's reply has finished.
+  const busyRef = useRef(false); // true for the moment between send() and useChat reporting "submitted"
+  const statusRef = useRef(status);
+  statusRef.current = status;
   const send = (text: string) => {
-    if (!text.trim() || busy) return;
+    const inFlight = statusRef.current === "submitted" || statusRef.current === "streaming";
+    if (!text.trim() || inFlight || busyRef.current) return;
+    busyRef.current = true;
+    setTimeout(() => { busyRef.current = false; }, 1500);
     void sendMessage({ text });
     setInput("");
   };
@@ -75,7 +83,7 @@ export function Genie({ me, onLogout }: { me: Me; onLogout: () => void }) {
                   <p className="mt-5 text-xs font-medium uppercase tracking-wide text-stone-400">{tod.label}</p>
                   <div className="mt-2 flex flex-wrap justify-center gap-2">
                     {tod.starters.map((s) => (
-                      <button key={s} onClick={() => send(s)} className="rounded-full border border-stone-200 bg-white px-3.5 py-1.5 text-sm text-stone-700 hover:border-brand-500 hover:text-brand-700">{s}</button>
+                      <button key={s} disabled={busy} onClick={() => send(s)} className="rounded-full border border-stone-200 bg-white px-3.5 py-1.5 text-sm text-stone-700 hover:border-brand-500 hover:text-brand-700">{s}</button>
                     ))}
                   </div>
                 </div>

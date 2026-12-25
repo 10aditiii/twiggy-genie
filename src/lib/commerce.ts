@@ -357,9 +357,16 @@ async function revalidateCart(u: User): Promise<ToolError | null> {
 }
 
 export async function previewOrder(u: User) {
+  // Read the cart, validate it, read it again: the preview is only issued for a cart that stayed the
+  // same across validation. (Two overlapping chat turns once produced a ₹0 preview: the cart was
+  // emptied between the validation read and the view read.)
+  const before = await cartView(u);
+  if (before.empty) return fail("CART_EMPTY", "The cart is empty. Add dishes with add_to_cart first.");
   const bad = await revalidateCart(u);
   if (bad) return fail(bad.code, bad.message);
   const view = await cartView(u);
+  if (view.empty || cartHash(u.id, view, u.address) !== cartHash(u.id, before, u.address))
+    return fail("CART_CHANGED", "The cart changed while the preview was being made. Call view_cart, then preview_order again.");
   const reasons = budgetReconfirmReasons(view.total, u.budget);
   const id = randomId("cnf", 9);
   const expiresAt = new Date(Date.now() + CONFIRMATION_TTL_MIN * 60_000);
@@ -429,14 +436,25 @@ export async function placeOrder(u: User, input: z.infer<typeof S.PlaceOrderInpu
         `${c.reconfirmReasons.join(" ")} Ask the user to explicitly re-confirm ₹${c.total}, then call place_order again with user_reconfirmed=true.`,
       );
 
-    // Consume the confirmation (single use) and create the order.
-    await tx.update(schema.confirmations).set({ usedAt: new Date() }).where(eq(schema.confirmations.id, c.id));
     const rows = await tx
       .select({ item: schema.cartItems, dish: schema.dishes, restaurant: schema.restaurants })
       .from(schema.cartItems)
       .innerJoin(schema.dishes, eq(schema.dishes.id, schema.cartItems.dishId))
       .innerJoin(schema.restaurants, eq(schema.restaurants.id, schema.dishes.restaurantId))
-      .where(eq(schema.cartItems.userId, u.id));
+      .where(eq(schema.cartItems.userId, u.id))
+      .for("update", { of: schema.cartItems });
+    // Re-check, inside the transaction and on the locked rows, that these are exactly the lines the user
+    // approved. Anything else (a parallel cart edit) is CART_CHANGED and nothing is saved.
+    const lockedLines = rows.map(({ item, dish }) => ({ dish_id: dish.id, quantity: item.quantity, unit_price: dish.price }));
+    const lockedView = {
+      restaurant: rows[0] ? { id: rows[0].restaurant.id } : null,
+      items: lockedLines,
+      total: lockedLines.reduce((t, l) => t + l.unit_price * l.quantity, 0),
+    } as unknown as CartView;
+    if (rows.length === 0 || cartHash(u.id, lockedView, u.address) !== c.cartHash)
+      return fail("CART_CHANGED", "The cart changed after this preview, so the user has not approved the current cart. Call preview_order again and show the new preview.");
+    // Consume the confirmation (single use) and create the order, in the same transaction.
+    await tx.update(schema.confirmations).set({ usedAt: new Date() }).where(eq(schema.confirmations.id, c.id));
     const r = rows[0].restaurant;
     const prep = Math.max(...rows.map((x) => x.dish.prepMinutes));
     const travel = travelMinutes(distanceTo(r, u));

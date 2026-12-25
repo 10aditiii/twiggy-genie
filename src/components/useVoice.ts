@@ -9,6 +9,7 @@ type Recognition = {
   lang: string;
   interimResults: boolean;
   maxAlternatives: number;
+  continuous: boolean;
   onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
   onend: (() => void) | null;
   onerror: ((e: { error: string }) => void) | null;
@@ -55,13 +56,27 @@ export function useVoice(onText: (text: string) => void) {
     const r = new Ctor();
     r.lang = "en-IN"; // Indian English; also transcribes Hinglish words like "haan" in Latin script
     r.interimResults = false;
+    r.continuous = false;
     r.maxAlternatives = 1;
+    // One utterance = one message. Some browsers (Chrome on Android) fire many results for one sentence,
+    // each a longer version of the last ("Some", "Something", "Something spicy"...). So we only remember
+    // the newest transcript and send it once, when recognition ends.
+    let latest = "";
+    let sent = false;
     r.onresult = (e) => {
-      const text = Array.from(e.results).map((x) => x[0].transcript).join(" ").trim();
-      if (text) onText(text);
+      const results = Array.from(e.results);
+      const last = results[results.length - 1];
+      const text = last?.[0]?.transcript?.trim();
+      if (text) latest = text;
     };
-    r.onerror = (e) => setVoiceError(e.error === "not-allowed" ? "Microphone permission was denied." : `Voice input stopped (${e.error}).`);
-    r.onend = () => setListening(false);
+    r.onerror = (e) => setVoiceError(e.error === "not-allowed" ? "Microphone permission was denied." : e.error === "no-speech" ? "I didn't hear anything." : `Voice input stopped (${e.error}).`);
+    r.onend = () => {
+      setListening(false);
+      if (!sent && latest) {
+        sent = true;
+        onText(latest);
+      }
+    };
     rec.current = r;
     setVoiceError("");
     setListening(true);
