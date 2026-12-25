@@ -5,8 +5,9 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import type { User } from "@/db/schema";
 import { TOOLS, runTool } from "@/lib/tools";
+import { outputSchemaFor } from "./outputs";
 
-// Every tool returns the same typed envelope (also sent as structuredContent).
+// Every tool returns { ok, data | error } as structuredContent; `data` has a per-tool schema (./outputs.ts).
 export const ToolOutput = z.object({
   ok: z.boolean(),
   data: z.any().optional(),
@@ -30,7 +31,7 @@ export function buildMcpServer(user: User) {
         title: t.title,
         description: t.description,
         inputSchema: t.input,
-        outputSchema: ToolOutput,
+        outputSchema: outputSchemaFor(t.name),
         annotations: { readOnlyHint: t.readOnly, destructiveHint: false, openWorldHint: false },
       },
       async (args: unknown) => {
