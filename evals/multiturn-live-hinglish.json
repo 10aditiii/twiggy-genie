@@ -1,0 +1,65 @@
+{
+  "base_url": "https://twiggy-genie-one-flax.vercel.app",
+  "passed": 4,
+  "total": 4,
+  "rows": [
+    {
+      "id": "hinglish-allergy",
+      "problem": null,
+      "tools": [
+        "1:search_restaurants",
+        "1:add_to_cart",
+        "1:preview_order"
+      ],
+      "texts": [
+        "Moongphali allergy note saved for this session. Suggest adding it to your profile for future orders!\n\n**Biryani Express 31** (ETA: 42 min)\n- **Rasmalai (Large)** x1 — ₹124 (🌶 1)\n\n*Fits: veg, no peanut, spice 1/5, ETA 42 min, ₹124 within ₹200.*\nAlternative: Gulab Jamun at ₹187 (Desi Cafe 55) or Rasmalai (Combo) at ₹148 (Spice Kitchen 79).\n\nReply yes to place the order."
+      ]
+    },
+    {
+      "id": "hinglish-yes",
+      "problem": null,
+      "tools": [
+        "1:search_restaurants",
+        "1:add_to_cart",
+        "1:preview_order",
+        "2:place_order"
+      ],
+      "texts": [
+        "**Kadai Paneer (Regular)** - ₹272 | 🌶 4/5 | 33 min  \n*Fits: veg, spice 4/5, ₹272 within ₹300, ETA 33 min.*  \n*Alternatives: Mysore Masala Dosa at ₹272 (Sweet Corner 85) or Schezwan Fried Rice at ₹286 (Royal Co 19).*\n\nReply yes to place the order.",
+        "Order placed successfully! Order ID: ord_7DE6q2Ix6VU. Delivery in about 35 minutes to MG Road, Bengaluru."
+      ]
+    },
+    {
+      "id": "hinglish-no",
+      "problem": null,
+      "tools": [
+        "1:search_restaurants",
+        "1:add_to_cart",
+        "1:preview_order",
+        "2:clear_cart"
+      ],
+      "texts": [
+        "Yeh raha aapka order preview:\n\n**Masala Dosa** - ₹272 (Qty: 1)\n**Total:** ₹272\n**Restaurant:** Sweet Corner 85\n**ETA:** 28 min\n**Delivery to:** MG Road, Bengaluru\n\nFits: veg, spice 2/5, ₹272 within ₹500 budget. \n\nReply **yes** to place the order.",
+        "Theek hai, order cancel kar diya hai aur cart clear kar di hai. Jab aapka man ho, bata dena!"
+      ]
+    },
+    {
+      "id": "usual",
+      "problem": null,
+      "tools": [
+        "1:search_restaurants",
+        "1:add_to_cart",
+        "1:preview_order",
+        "2:place_order",
+        "3:get_order_history",
+        "3:add_to_cart",
+        "3:preview_order"
+      ],
+      "texts": [
+        "**Sweet Corner 85**\n- **Masala Dosa** (₹272, 🌶 2, ETA 28 min)\n\n*Fits: veg, spice 2/5, ETA 28 min, ₹272 within ₹500 budget.*\n\nReply yes to place the order.",
+        "Order placed successfully! Order ID: `ord_kAyWvfjL3SQ`. \nYour Masala Dosa from Sweet Corner 85 will arrive in about 30 minutes at MG Road, Bengaluru.",
+        "**Sweet Corner 85**\n- **Masala Dosa** (₹272, 🌶 2, ETA 28 min)\n\n*Fits: veg, spice 2/5, ETA 28 min, ₹272 within ₹500 budget (your usual).*\n\nReply yes to place the order."
+      ]
+    }
+  ]
+}
