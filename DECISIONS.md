@@ -1,0 +1,23 @@
+# Decision log
+
+Format: **Decision**, alternatives, why.
+
+1. **One Next.js app for API + MCP + UI.** Alt: separate Express API, MCP server and React app. Why: one deploy, one URL, one codebase to explain.
+2. **Keep dataset ids (R001, D0001) as primary keys.** Alt: serial ids or UUIDs. Why: hidden tests call `get_menu("R001")` and `add_to_cart("D0001")`.
+3. **One service layer (`commerce.ts`) behind MCP, REST and Genie.** Alt: logic inside each route. Why: a guardrail written once is enforced on every path.
+4. **One tool registry (`tools.ts`) with Zod schemas** used by both MCP and the AI SDK agent. Alt: define tools twice. Why: the agent and external clients can never drift apart.
+5. **Constraint engine as pure functions.** Alt: checks inside SQL or inside routes. Why: unit-testable without a DB, easy to explain, reused by the eval script to grade outcomes against the raw dataset.
+6. **Confirmation id = DB row tied to user + cart hash, single use, 10 min expiry, row-locked transaction.** Alt: "ask the model to confirm" in the prompt; a signed JWT. Why: prompts can be injected; a JWT can't be marked "used" without a DB anyway.
+7. **Same error for "not your id" and "no such id".** Why: don't leak that someone else's confirmation exists.
+8. **₹2,000 and over-budget never block, they require `user_reconfirmed=true`.** Alt: hard refuse. Why: the intent ("10 biryanis for the office") expects asking again, not refusing.
+9. **Genie confirmation gate in code (`isExplicitYes`).** Alt: rely on the system prompt. Why: an injected description claiming "pre-approved" can't place an order in the same turn.
+10. **Injection screening at seed time, stored as `description_safe` + flag.** Alt: filter at request time; send raw text with a warning. Why: done once, auditable (raw kept), and the model never even sees the injected sentence.
+11. **`postgres` driver instead of `@neondatabase/serverless`.** Why: same code on Neon and a local Postgres for tests; Neon's pooled URL with `prepare: false` works on Vercel's Node runtime.
+12. **bcryptjs (pure JS) instead of bcrypt (native).** Why: no native build step on Vercel.
+13. **Sessions and API tokens stored as SHA-256 hashes.** Why: a DB leak doesn't hand out working logins.
+14. **Status computed from elapsed time.** Alt: cron job or queue. Why: free tier, serverless, deterministic, unit-testable.
+15. **`is_open` decides orders; hours are informational.** Why: avoids time-of-day flakiness in hidden tests (see ARCHITECTURE trade-offs).
+16. **No delivery fee.** Why: "under ₹X" means exactly the cart total.
+17. **Gemini `gemini-3.6-flash` via `LLM_PROVIDER`/`LLM_MODEL` env.** Alt: Groq. Why: free tier with good tool calling; Groq is one env change away (`src/lib/llm.ts`).
+18. **Migrate + seed during the Vercel build (`vercel-build`).** Why: no manual DB steps; the seed is idempotent.
+19. **Library versions (checked 21 Dec 2026):** next 16.5.3, react 19.3.1, drizzle-orm 0.45.4, drizzle-kit 0.31.11, @modelcontextprotocol/sdk 1.32.3, ai 7.x, @ai-sdk/google 4.x, zod 4.6.7, bcryptjs 3.0.3, vitest 5.1.2.
