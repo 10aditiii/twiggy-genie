@@ -73,3 +73,6 @@ No background jobs: status is a pure function of minutes since `placed_at` (`src
 - **Extra tools** (`update_cart_item`, `clear_cart`, `get_order_history`) beyond the required 8, for multi-turn edits and preference memory. The 8 required names are unchanged.
 - **Polling, not push, for live tracking** in the cart panel (every 10 s). Simple and serverless-friendly; SSE would be the next step.
 - **Keyword search, not embeddings.** 3,000 dishes and clear names make keyword + structured filters enough, and predictable for evals.
+- **Step budget in code.** `agentPrepareStep` (`src/lib/agent.ts`) switches search off after 3 calls and gives the last of 10 steps no tools, so Genie always ends with a reply. Used by `/api/chat`, `scripts/eval.ts` and `scripts/multiturn.ts`.
+- **Chat-stated allergies as a tool argument.** `avoid_allergens` on `search_restaurants`, `get_menu` and `add_to_cart` is merged into the profile's allergens for that call (Hindi words like "moongphali" are normalised), so the server enforces it. The saved profile is not changed silently.
+- **Hinglish in the prompt, consent in code.** The model handles Hinglish language; the yes/no decision for `place_order` stays a regex gate where any negation or "but/lekin" wins.
