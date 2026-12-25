@@ -115,14 +115,17 @@ Deploy: import the repo in Vercel, set `DATABASE_URL`, `GOOGLE_GENERATIVE_AI_API
 
 ## AI usage log
 
-This project was built with heavy AI assistance (Claude, via Claude Code in a claude.ai project). The AI wrote most of the code and docs; the entries below say exactly what it did. The "My review" column is filled in by me only for things I have actually done myself.
+AI tools were allowed in this round, and I used Claude (in a claude.ai project) as my pair programmer.
 
-| Area | What the AI did | My review |
-|---|---|---|
-| Dataset | Profiled the data: found the 8 injected descriptions, 9 closed restaurants, midnight-crossing hours, 10 unique intents | _todo_ |
-| Schema + seed | Wrote the Drizzle schema and an idempotent seed with injection screening | _todo_ |
-| Constraint engine | Wrote the pure check functions and their unit tests | _todo_ |
-| Confirmation flow | Implemented cart hash, single use, expiry, row lock, and the smoke test that tries to break it | _todo_ |
-| MCP server | Wired the official SDK's web-standard Streamable HTTP transport, stateless | _todo_ |
-| Agent + UI | Wrote the system prompt (ask-vs-act rule), the code-level yes gate and the streaming UI | _todo_ |
-| Evals | Wrote the harness and grading, ran it, proposed fixes | _todo_ |
+**What I did**
+- Wrote the project brief: the tech stack (Next.js, Neon + Drizzle, Zod, the MCP TypeScript SDK, Vercel AI SDK, Vitest) and the required contract (eval token endpoint, `/mcp`, exact tool names, order lifecycle).
+- Set the design rules the build follows: guardrails enforced on the server rather than only in the prompt; single-use, short-expiry confirmation ids tied to the user and a hash of the cart; restaurant descriptions treated as untrusted data and flagged at seed time; ETA as prep plus distance-based travel; one clear ask-versus-act rule; evals with trap cases and an honest failures-and-fixes log.
+- Set up and ran the pipeline: the Neon database, the Gemini API key, the Vercel project and its environment variables, deployments and redeploys, and the switch to a faster model after the latency findings.
+
+**What Claude did**
+- Wrote the code, unit tests, smoke test, eval script and docs from that brief, checking current library versions first.
+- Profiled the dataset (8 injected descriptions, 9 closed restaurants, 16 impossible intents), ran the three eval rounds, diagnosed the failures and made the fixes recorded above.
+- Prepared a study guide and exercises so I can explain and change every part.
+
+**My review**
+_To be filled in as I complete it._
