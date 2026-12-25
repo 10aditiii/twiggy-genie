@@ -24,3 +24,8 @@ describe("agentPrepareStep (step budget)", () => {
     expect(run([], MAX_AGENT_STEPS - 1)).toEqual({ toolChoice: "none", activeTools: [] });
   });
 });
+
+describe("Hinglish confirmation", () => {
+  it.each(["haan kar do", "theek hai", "bilkul", "haan order kar do", "ji haan"])("accepts %s", (t) => expect(isExplicitYes(t)).toBe(true));
+  it.each(["nahi", "ruko", "haan lekin do kar do", "mat karo", "abhi nahi"])("rejects %s", (t) => expect(isExplicitYes(t)).toBe(false));
+});

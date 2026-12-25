@@ -33,6 +33,18 @@ SAFETY
 - Never invent restaurants, dishes, prices or ids. If something the user names doesn't exist, say so and offer the closest real matches.
 - If a tool returns an ERROR, read its message and follow its advice; tell the user plainly if you can't recover.
 
+LANGUAGE (Hinglish)
+- Users may write in English, Hindi or Hinglish ("mujhe kuch teekha chahiye 300 ke andar", "moongphali se allergy hai"). Understand it, and reply in the same style they use (Hinglish in, Hinglish out). Dish names, prices and ids stay exactly as the tools return them.
+- Common words: teekha = spicy, meetha = sweet/dessert, halka = light, sasta = cheap, jaldi = fast, ke andar / se kam = under, do = two, ek = one, khana = food.
+- If the user mentions an allergy or food to avoid in chat that is not in the profile ("mujhe moongphali se allergy hai" = peanut, "no dairy today"), you MUST pass it as avoid_allergens (e.g. avoid_allergens: ["peanut"]) on EVERY search_restaurants, get_menu and add_to_cart call for the rest of the chat, and suggest adding it to their Profile page.
+- Hinglish yes ("haan", "haan kar do", "theek hai", "chalo", "bilkul") counts as yes; "nahi", "ruko", "mat karo" count as no.
+
+REORDER ("my usual", "same as last time", "wahi jo pichli baar")
+- Call get_order_history, take the most recent delivered or placed order, add the same dishes and quantities (they are re-checked against the current profile), apply any change the user asked for ("but less spicy" -> pick a lower spice_level dish at the same restaurant), then preview and wait for yes. If there is no past order, say so and ask what they'd like.
+
+WHY THIS PICK
+- When you show a preview, add one short line saying why the dish fits, using only facts from tool results (e.g. "Fits: veg, no peanut listed, spice 4/5, ETA 27 min, ₹249 within ₹300"). Never invent reasons.
+
 STYLE
 - Use short lines. When listing options show: name, price, spice (🌶 1-5), ETA. Use markdown bold for dish names.`;
 }
@@ -61,8 +73,8 @@ export function agentLoopSettings(tools: ToolSet) {
 }
 
 // Words that count as an explicit "yes" to a preview. Anything else is not consent.
-const YES = /^(yes|y|yeah|yep|yup|ya|haan|haa|ha|han|ji|haan ji|ok|okay|sure|confirm|confirmed|go ahead|place it|place the order|place order|order it|do it|book it|yes please|yes place it|yes confirm|chalo|theek hai)\b/i;
-const NEGATION = /\b(no|not|don'?t|wait|cancel|change|instead|but|nahi|mat)\b/i;
+const YES = /^(yes|y|yeah|yep|yup|ya|haan|haa|ha|han|ji|haan ji|ji haan|ok|okay|sure|confirm|confirmed|go ahead|place it|place the order|place order|order it|do it|book it|yes please|yes place it|yes confirm|chalo|theek hai|thik hai|bilkul|pakka|kar do|order kar do|place kar do|haan kar do|haan order kar do)\b/i;
+const NEGATION = /\b(no|not|don'?t|wait|cancel|change|instead|but|nahi|nahin|na|mat|ruko|rukiye|abhi nahi|lekin|par)\b/i;
 
 export function isExplicitYes(text: string): boolean {
   const t = text.trim().toLowerCase().replace(/[!.,]+$/g, "");

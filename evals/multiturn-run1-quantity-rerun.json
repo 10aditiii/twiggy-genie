@@ -1,0 +1,22 @@
+{
+  "base_url": "http://localhost:3000",
+  "passed": 1,
+  "total": 1,
+  "rows": [
+    {
+      "id": "quantity-edit",
+      "problem": null,
+      "tools": [
+        "1:search_restaurants",
+        "1:add_to_cart",
+        "1:preview_order",
+        "2:update_cart_item",
+        "2:preview_order"
+      ],
+      "texts": [
+        "Sweet Corner 85 se **Masala Dosa** (₹272, 🌶️ 2, ETA 28 min) add kar diya hai.\n\nFits: veg, spice 2/5, ETA 28 min, ₹272 (within ₹500 budget).\n\nReply yes to place the order.",
+        "Quantity 2 kar di hai! Total ₹544 ho gaya hai, jo aapke ₹500 budget se thoda upar hai.\n\nFits: veg, spice 2/5, ETA 28 min, 2x Masala Dosa.\n\nKya aap is amount (₹544) ke sath order confirm karna chahte hain? (Reply yes to place the order)"
+      ]
+    }
+  ]
+}

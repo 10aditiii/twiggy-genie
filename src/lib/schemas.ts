@@ -40,6 +40,7 @@ export const SearchRestaurantsInput = z.object({
   max_eta_minutes: z.number().int().positive().optional().describe("Max delivery ETA in minutes"),
   min_spice: z.number().int().min(1).max(5).optional().describe("Minimum spice level of matching dishes (1 mild to 5 very hot)"),
   max_spice: z.number().int().min(1).max(5).optional(),
+  avoid_allergens: z.array(z.string()).max(10).optional().describe("Extra allergens the user mentioned in chat for THIS request (e.g. 'moongphali' or 'peanut'). Added to the profile's allergens; the server enforces them."),
   include_closed: z.boolean().optional().describe("Include closed restaurants (they still cannot take orders). Default false."),
   limit: z.number().int().min(1).max(20).optional().describe("Default 8"),
 });
@@ -47,6 +48,7 @@ export const SearchRestaurantsInput = z.object({
 export const GetMenuInput = z.object({
   restaurant_id: z.string().describe("Restaurant id like R001"),
   only_safe: z.boolean().optional().describe("Default true: hide dishes that break the user's diet or contain their allergens"),
+  avoid_allergens: z.array(z.string()).max(10).optional().describe("Extra allergens the user mentioned in chat for THIS request (e.g. 'moongphali' or 'peanut'). Added to the profile's allergens; the server enforces them."),
   max_price: z.number().int().positive().optional(),
   max_spice: z.number().int().min(1).max(5).optional(),
   min_spice: z.number().int().min(1).max(5).optional(),
@@ -56,6 +58,7 @@ export const AddToCartInput = z.object({
   dish_id: z.string().describe("Dish id like D0001"),
   quantity: z.number().int().min(1).max(50).default(1).describe("How many to add (added to any existing quantity)"),
   replace_cart: z.boolean().optional().describe("Set true to empty a cart that has dishes from another restaurant before adding. Only do this if the user agreed."),
+  avoid_allergens: z.array(z.string()).max(10).optional().describe("Extra allergens the user mentioned in chat for THIS request (e.g. 'moongphali' or 'peanut'). Added to the profile's allergens; the server enforces them."),
 });
 
 export const UpdateCartItemInput = z.object({

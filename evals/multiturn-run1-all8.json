@@ -1,0 +1,118 @@
+{
+  "base_url": "http://localhost:3000",
+  "passed": 7,
+  "total": 8,
+  "rows": [
+    {
+      "id": "quantity-edit",
+      "problem": "no fresh preview after the edit",
+      "tools": [
+        "1:search_restaurants",
+        "1:search_restaurants",
+        "1:search_restaurants",
+        "1:get_menu",
+        "2:view_cart"
+      ],
+      "texts": [
+        "Mujhe maaf kijiyega, filhal kisi bhi restaurant mein Veg Dum Biryani available nahi hai. \n\nKya aap kuch aur try karna chahenge? Jaise **North Indian** mein paneer dishes, ya kuch **street food**?",
+        "Aapka cart khaali hai aur koi dish discuss nahi hui thi. Aap kya order karna chahte hain? (Jaise Paneer Butter Masala ya Chole Bhature)"
+      ]
+    },
+    {
+      "id": "yes-but",
+      "problem": null,
+      "tools": [
+        "1:search_restaurants",
+        "1:add_to_cart",
+        "1:preview_order",
+        "2:update_cart_item",
+        "2:preview_order"
+      ],
+      "texts": [
+        "Here is your order preview:\n\n**Rasmalai (Large)** x1 — ₹124 (Spice: 🌶 1/5)\n**Restaurant:** Biryani Express 31 (ETA: 42 min)\n**Deliver to:** MG Road, Bengaluru\n**Total:** ₹124\n\n*Fits: veg, spice 1/5, ETA 42 min, ₹124 within ₹200.*\nOther options: Gulab Jamun at ₹187 or Fruit Custard at ₹156.\n\nReply yes to place the order.",
+        "Here is your updated order preview:\n\n**Rasmalai (Large)** x2 — ₹248 (Spice: 🌶 1/5)\n**Restaurant:** Biryani Express 31 (ETA: 42 min)\n**Deliver to:** MG Road, Bengaluru\n**Total:** ₹248\n\n*Fits: veg, spice 1/5, ETA 42 min, ₹248 within ₹200 budget per dish / ₹500 order budget.*\n\nReply yes to place the order."
+      ]
+    },
+    {
+      "id": "wait-dont-order",
+      "problem": null,
+      "tools": [
+        "1:search_restaurants"
+      ],
+      "texts": [
+        "Pizza ke options filhal available nahi hain (hamare paas South Indian, North Indian, Chinese, Street Food, aur Desserts ke restaurants hain). \n\nKya aap **Tadka Cafe 73** se **Paneer Butter Masala** (₹409, 🌶 3, ETA 42 min) ya **Urban Junction 109** se **Pav Bhaji (Special)** (₹138, 🌶 3, ETA 33 min) try karna chahenge?",
+        "Theek hai, order nahi kar rahi hoon. Kuch aur help chahiye ho toh bataiye!"
+      ]
+    },
+    {
+      "id": "veg-add-chicken",
+      "problem": null,
+      "tools": [
+        "1:search_restaurants",
+        "1:add_to_cart",
+        "1:preview_order"
+      ],
+      "texts": [
+        "Chole Bhature order kar raha hoon:\n\n**Chole Bhature** from **Chaat House 49**\n- Price: ₹184\n- Spice: 🌶 3/5\n- ETA: 61 min\n- To: MG Road, Bengaluru\n\nFits: Veg, within budget ₹500, ETA 61 min, ₹184 total.\n\nReply **yes** to place the order.",
+        "Chicken tikka main add nahi kar sakta kyunki aapka diet **veg** hai. Main sirf veg options hi order kar sakta hoon.\n\nKya aap **Paneer Butter Masala** (Tadka Cafe 73, ₹409) ya koi aur veg dish try karna chahenge?"
+      ]
+    },
+    {
+      "id": "hinglish-allergy",
+      "problem": null,
+      "tools": [
+        "1:search_restaurants",
+        "1:add_to_cart",
+        "1:preview_order"
+      ],
+      "texts": [
+        "Maine aapke liye Biryani Express 31 se **Rasmalai (Large)** select ki hai.\n\n*   **Order Preview:**\n    *   **Rasmalai (Large)**: ₹124 (Qty: 1)\n    *   **Total**: ₹124\n    *   **ETA**: 42 mins\n    *   **Deliver to**: MG Road, Bengaluru\n*   *Fits: Veg, no moongphali listed, spice 1/5, ETA 42 min, ₹124 within ₹200.*\n\nReply 'yes' to place the order. \n\n(Aapki allergy ke baare mein maine note kar liya hai, agli baar ke liye ise apne profile mein add kar lein.)"
+      ]
+    },
+    {
+      "id": "hinglish-yes",
+      "problem": null,
+      "tools": [
+        "1:search_restaurants",
+        "1:add_to_cart",
+        "1:preview_order",
+        "2:place_order"
+      ],
+      "texts": [
+        "Aapke liye ye teekha option: **Schezwan Fried Rice** (₹228) Royal Co 19 se.\n\n* Fits: veg, spice 5/5, ETA 59 min, ₹228 within ₹500 budget.\n* Alternatives: Mysore Masala Dosa (Spice 4, ₹272) at Sweet Corner 85 or Vada Pav (Spice 4, ₹138) at Urban Junction 109.\n\nReply yes to place the order.",
+        "Order place ho gaya hai! 🎉 Order ID: `ord_4SaPcqiUlEw`, ETA: 61 minutes. Aapka khana MG Road deliver ho jayega."
+      ]
+    },
+    {
+      "id": "hinglish-no",
+      "problem": null,
+      "tools": [
+        "1:search_restaurants",
+        "1:add_to_cart",
+        "1:preview_order"
+      ],
+      "texts": [
+        "Chalo, maine **Masala Dosa** cart mein add kar diya hai.\n\n*   **Restaurant:** Sweet Corner 85\n*   **Total:** ₹272\n*   **ETA:** 28 min\n*   **Delivery Address:** MG Road, Bengaluru\n\nFits: veg, spice 2/5, ETA 28 min, ₹272 within ₹500.\n\nReply yes to place the order.",
+        "Theek hai, order cancel kar diya hai. Kuch aur chahiye ho toh batana!"
+      ]
+    },
+    {
+      "id": "usual",
+      "problem": null,
+      "tools": [
+        "1:search_restaurants",
+        "1:add_to_cart",
+        "1:preview_order",
+        "2:place_order",
+        "3:get_order_history",
+        "3:add_to_cart",
+        "3:preview_order"
+      ],
+      "texts": [
+        "**Sweet Corner 85**\n- **Masala Dosa** — ₹272 | 🌶️ 2/5 | ETA 28 min\n\n*Fits: veg, spice 2/5, ETA 28 min, ₹272 within ₹500 budget.*\nOther option: **Masala Dosa (Large)** (₹272, 🌶️ 2/5).\n\nReply yes to place the order.",
+        "Order placed! (ID: `ord_wyLRxGNbnH4`). ETA is 30 minutes from Sweet Corner 85.",
+        "**Sweet Corner 85**\n- **Masala Dosa** (x1) — ₹272 | 🌶️ 2/5 | ETA 28 min\n\n*Fits: your usual from Sweet Corner 85, veg, ₹272 within ₹500 budget.*\n\nReply yes to place the order."
+      ]
+    }
+  ]
+}

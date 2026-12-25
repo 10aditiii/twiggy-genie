@@ -4,6 +4,7 @@ import {
   checkDiet,
   checkRestaurantOpen,
   withinOpenHours,
+  normalizeAllergen,
   budgetReconfirmReasons,
   checkDishForUser,
   type DishFacts,
@@ -97,5 +98,14 @@ describe("withinOpenHours (India time)", () => {
   });
   it("unparseable hours give null", () => {
     expect(withinOpenHours("all day")).toBeNull();
+  });
+});
+
+describe("Hindi allergen words", () => {
+  it("moongphali is peanut, kaju is tree nut, doodh is dairy", () => {
+    expect(normalizeAllergen("Moongphali")).toBe("peanut");
+    expect(normalizeAllergen("kaju")).toBe("tree_nut");
+    expect(normalizeAllergen("doodh")).toBe("dairy");
+    expect(checkAllergens({ id: "D1", name: "Chikki", allergens: ["peanut"] } as never, ["moongphali"]).ok).toBe(false);
   });
 });
