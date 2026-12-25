@@ -23,3 +23,8 @@ Format: **Decision**, alternatives, why.
 19. **Library versions (checked 21 Dec 2026):** next 16.5.3, react 19.3.1, drizzle-orm 0.45.4, drizzle-kit 0.31.11, @modelcontextprotocol/sdk 1.32.3, ai 7.x, @ai-sdk/google 4.x, zod 4.6.7, bcryptjs 3.0.3, vitest 5.1.2.
 20. **Feasibility oracle in the eval grader.** Alt: grade every intent as "must order". Why: 16 of 45 cases ask for food that doesn't exist in that city; rewarding an invented order would reward the wrong behaviour.
 21. **Grade against the raw dataset, not the server's answers.** Why: if the server had a bug that let an allergen through, a grader trusting the server would miss it.
+22. **Step budget enforced in code (`agentPrepareStep`).** Alt: only a prompt rule. Why: in run 3 the model searched 9 times and returned an empty reply. After 3 searches, search is switched off; the last step gets no tools, so Genie always answers.
+23. **Chat-stated allergies via an `avoid_allergens` tool argument.** Alt: let chat edit the profile; trust the prompt. Why: the server still enforces it on search, menu and add, without silently changing the saved profile. Genie suggests adding it to the profile.
+24. **Hindi allergen words mapped in `normalizeAllergen`.** Why: "moongphali" must block peanut dishes in code, not only in the model's understanding.
+25. **Hinglish yes/no in the confirmation gate, with negation winning.** Why: "haan kar do" is a yes, but "haan lekin do kar do" (yes but make it two) is an edit, not consent.
+26. **Opening hours still informational (`within_listed_hours_now`), checked again on 25 Dec.** Why: the dataset README only says `is_open: false` must not take orders, and its tests use R001/D0001, which would fail at night if hours were enforced.

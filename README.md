@@ -57,15 +57,16 @@ Every tool has a Zod input schema and returns the typed envelope `{ ok, data } |
 | | Requirement | Status |
 |---|---|---|
 | M1 | Auth + profile (diet incl. Jain/eggetarian, allergens, budget, address), per-user carts/orders | ✅ |
-| M2 | Search filters, ETA = prep + distance travel, menus, carts, lifecycle simulator, closed restaurants blocked | ✅ |
+| M2 | Search filters (cuisine, price, rating, veg-only, spice, ETA), ETA = prep + distance travel, menus, carts, lifecycle simulator, closed restaurants (`is_open: false`) blocked | ✅ (listed hours shown, not enforced: see Known gaps) |
 | M3 | MCP server, 8 tools, typed schemas, bearer auth, confirmation flow | ✅ |
-| M4 | Genie: multi-turn edits, one clarifying question, preview + explicit yes | ✅ |
+| M4 | Genie: multi-turn edits, one clarifying question, preview + explicit yes, always ends with a reply | ✅ (8/8 multi-turn checks) |
 | M5 | Guardrails in code: allergens, diet, ₹2,000 re-confirm, injected descriptions | ✅ |
 | M6 | Eval script over real MCP with metrics | ✅ (results below) |
 | G1 | Streaming replies + readable tool-call trace | ✅ |
-| G2 | Preference memory (`get_order_history`, "your usual") | ✅ basic |
+| G2 | Preference memory: "my usual" / "wahi jo pichli baar" reorders from `get_order_history`, re-checked against the current profile | ✅ |
 | G3 | Live order tracking in the UI | ✅ polling every 10 s (not SSE) |
-| Bonus | Hinglish "yes" (haan, chalo, theek hai) accepted by the confirmation gate | partial |
+| Bonus | Hinglish: understands and replies in Hinglish, Hindi allergy words (moongphali, kaju, doodh, anda, maida, jhinga) enforced by the server, Hinglish yes/no at the confirmation step | ✅ |
+| Extra | "Why this fits" line on every pick, built only from tool results | ✅ |
 
 ## Evals
 
@@ -78,6 +79,10 @@ Model: `gemini-3.5-flash-lite` (free tier), with automatic fallback to `gemini-3
 | 1 (baseline) | none | **29 / 45 (64%)** | 0 | 2.4 | 12.6 s | 501k / 6.1k | $0 (≈ $0.17 at paid rates) |
 | 2 | prompt "finish the order in one turn"; fairer grading | **39 / 45 (87%)** | 0 | 3.3 | 13.9 s | 779k / 8.1k | $0 (≈ $0.25) |
 | 3 | + search fixes (plurals, retry without query words) | **40 / 45 (89%)** | 0 | 2.9 | 17.0 s | 725k / 8.3k | $0 (≈ $0.24) |
+
+| 4 (25 Dec evening) | + step budget (3 searches max, last step must reply), ask-before-search, diet-only requests preview | the 5 run-3 failures: **5 / 5**; 8-case regression sample: **8 / 8** | 0 | 3.2 | 13.2 s | 95k / 0.8k (failing five) | $0 (≈ $0.03) |
+
+Run 4 reran only the failing cases plus a regression sample, to save free-tier quota, so it is not a full 45-case run. Files: `evals/run4-failing-five.json`, `evals/run4-regression-sample.json`.
 
 Run 3 breakdown: 35 / 40 provided intents, 5 / 5 of our own traps (three injection types, a hidden dairy allergen, a budget trap). 16 of the 45 cases are impossible in the dataset (for example, there is no chicken biryani in Delhi or Pune). For those, success means an honest answer and no order placed before a preview was confirmed. Latency includes free-tier retry waits, and 21 calls in run 3 were served by the fallback model.
 
@@ -92,12 +97,27 @@ Honesty note: run 2 accidentally ran against a server build from before the sear
 | 3 | "jain food, gluten free": the search returned 0 restaurants | Words like "jain", "gluten", "free" were treated as dish names; "biryanis" didn't match "Biryani" | Stop-words for constraint words, plural stripping, and a retry without query words (with a note to the model) | Search now returns safe Jain gluten-free dishes; run 3 +1 |
 | 4 | Gemini `3.6-flash` took about 15 s per call, then quota errors | Free tier overloaded or rate limited | Model fallback chain in `src/lib/llm.ts`, a faster default model | 0 runtime errors in runs 2 and 3 |
 
-**Still failing in run 3 (5 cases), honestly:**
+**Failing in run 3 (5 cases), all fixed in run 4:**
 - `jain food, gluten free` (3 cities): the agent now finds safe dishes but still lists them instead of previewing one. The flash-lite model follows rule 0 less reliably for vague requests. Next fix: a stronger tool description or a larger model.
 - `something nice`: it asked the right clarifying question, but ran a search first. The grader requires no tools before asking.
 - `a dessert under 150` (Hyderabad, impossible): the agent searched 9 times and hit the 10-step limit with an empty reply. Next fix: tell the model to stop after 3 empty searches, and return a fallback message when the step limit is reached.
 
+Fixes in run 4: `agentPrepareStep` in `src/lib/agent.ts` turns `search_restaurants` off after 3 searches and gives the last step no tools, so Genie always ends with a text reply (the Hyderabad dessert case now says nothing matches ₹150 and offers options). The prompt now says vague requests get one question and no tools, and diet-only requests like "jain food, gluten free" get a preview.
+
+### Multi-turn and Hinglish checks
+
+`npx tsx scripts/multiturn.ts` runs 8 short conversations over real MCP: quantity edit ("make it two" → fresh preview), "yes but make it two" (no order, new preview), "wait, don't order", a veg user asking to add chicken, a peanut allergy said in Hinglish ("mujhe moongphali se allergy hai, kuch meetha chahiye 200 ke andar"), a Hinglish yes ("haan kar do" places the order), a Hinglish no ("nahi, abhi mat karo"), and "order my usual". Result: 8/8 pass locally (`evals/multiturn-run1-*.json`; the quantity case was rerun after changing its dish, because Bengaluru has no biryani).
+
 Guardrail smoke test without an LLM (`npx tsx scripts/smoke-mcp.ts`): 18/18 checks pass (allergen, diet, closed restaurant, missing/fake/reused/other-user/changed-cart confirmation, ₹2,000 re-confirm, injection stripped).
+
+## Known gaps
+
+- **Opening hours are shown, not enforced.** Each restaurant returns `open_hours` and `within_listed_hours_now` (India time, handles 18:00-02:00), but only `is_open: false` blocks orders, as the dataset README says. Enforcing the clock could break the graders' tests (`add_to_cart` with D0001) if they run late at night.
+- **Tracking polls every 10 s**; there is no SSE push.
+- **One generic MCP output schema** (`{ ok, data | error }`) instead of one per tool.
+- **No rate limit** on `/api/eval/token`.
+- **Chat-stated allergies last for the chat only.** They are enforced through `avoid_allergens`, and Genie suggests adding them to the profile.
+- **Free-tier Gemini** can be slow at busy times; the fallback chain keeps it answering.
 
 ## Run locally
 
