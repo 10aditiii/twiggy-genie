@@ -23,6 +23,8 @@ Logged-in users can also create a personal token on the **Profile** page.
 
 **Use it from MCP Inspector:** `npx @modelcontextprotocol/inspector`, transport *Streamable HTTP*, URL `https://twiggy-genie-one-flax.vercel.app/mcp`, header `Authorization: Bearer tw_...`.
 
+**Real-client run (25 Dec, MCP Inspector v1.0.9 on my Windows PC, against the live `/mcp`):** connected as `twiggy` 1.0.0 and listed all 11 tools with their input and output schemas. Ran `search_restaurants` (result "Valid according to output schema"), `get_menu` on R031, `add_to_cart` with D0751, `preview_order`, then `place_order` (order `ord_Kd9UVYxgM9Q`). Calling `place_order` again with the same confirmation id was rejected with `CONFIRMATION_USED`. `track_order` showed the order move from PLACED to ACCEPTED.
+
 **Use it from Claude Desktop** (`claude_desktop_config.json`):
 
 ```json
@@ -151,6 +153,7 @@ AI tools were allowed in this round, and I used Claude (in a claude.ai project) 
 - Prepared a study guide and exercises so I can explain and change every part.
 
 **My review**
+- 25 Dec, 7:36 PM IST: ran the MCP flow in MCP Inspector v1.0.9 on my PC against the live `/mcp` (search, menu, add, preview, place, reused id rejected, track PLACED → ACCEPTED). Details in the Test logins section above.
 - 25 Dec, 7:13 PM IST: cloned the repo on my own Windows PC (Node 22.14), ran `npm install` and `npm test`: 41/41 unit tests passed (the suite at that commit; it has 52 now).
 
 **Claude's re-checks (25 Dec evening):** reran the failing evals and a regression sample, the multi-turn and Hinglish checks, the MCP smoke test and the eval token on the live link. Results are in the Evals section.

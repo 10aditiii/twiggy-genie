@@ -72,7 +72,8 @@ const words = (s: string) =>
     .toLowerCase()
     .split(/[^a-z0-9]+/)
     .filter((w) => w.length > 1)
-    .map((w) => (w.length > 4 && w.endsWith("s") && !w.endsWith("ss") ? w.slice(0, -1) : w));
+    .map((w) => (w.length > 4 && w.endsWith("s") && !w.endsWith("ss") ? w.slice(0, -1) : w))
+    .map((w) => (w === "briyani" || w === "biriyani" || w === "biriani" ? "biryani" : w)); // common misspellings
 // Small synonym map so "less spicy paneer" style queries and plural forms still match.
 // Words that describe constraints we already apply (diet, allergens, meal time), not dish names.
 const STOP = new Set([
@@ -180,7 +181,7 @@ export async function searchRestaurants(profileUser: User, input: z.infer<typeof
   if (out.length === 0 && q.length > 0) {
     out = run([]);
     if (out.length)
-      queryNote = `No dish or restaurant name matched "${input.query}", so these are all open restaurants matching the other filters and the user's diet and allergens. `;
+      queryNote = `No dish or restaurant name matched "${input.query.trim()}", so these are all open restaurants matching the other filters and the user's diet and allergens. `;
   }
   out.sort((a, b) => b._score - a._score);
   const results = out.slice(0, input.limit ?? 8).map(({ _score, ...rest }) => {
