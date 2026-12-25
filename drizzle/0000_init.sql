@@ -45,7 +45,6 @@ CREATE TABLE "orders" (
 	"confirmation_id" text NOT NULL,
 	"items" jsonb NOT NULL,
 	"subtotal" integer NOT NULL,
-	"delivery_fee" integer NOT NULL,
 	"total" integer NOT NULL,
 	"address" text NOT NULL,
 	"prep_minutes" integer NOT NULL,

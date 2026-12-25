@@ -1,5 +1,5 @@
 {
-  "id": "5dc08bdc-f924-4bff-b87c-a1068fa352a9",
+  "id": "4503fc80-d04b-49c4-a8ed-23d75c022494",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -352,12 +352,6 @@
         },
         "subtotal": {
           "name": "subtotal",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "delivery_fee": {
-          "name": "delivery_fee",
           "type": "integer",
           "primaryKey": false,
           "notNull": true

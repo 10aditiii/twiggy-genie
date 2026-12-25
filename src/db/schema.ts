@@ -120,8 +120,7 @@ export const orders = pgTable(
     restaurantId: text("restaurant_id").notNull().references(() => restaurants.id),
     confirmationId: text("confirmation_id").notNull().unique(), // unique = a confirmation can only ever make one order
     items: jsonb("items").$type<OrderLine[]>().notNull(),
-    subtotal: integer("subtotal").notNull(),
-    deliveryFee: integer("delivery_fee").notNull(),
+    subtotal: integer("subtotal").notNull(), // sum of item prices; no delivery fee (keeps "under ₹300" unambiguous)
     total: integer("total").notNull(),
     address: text("address").notNull(),
     prepMinutes: integer("prep_minutes").notNull(),

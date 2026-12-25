@@ -25,11 +25,6 @@ export function etaMinutes(prepMinutes: number, distanceKm: number): number {
   return prepMinutes + travelMinutes(distanceKm);
 }
 
-/** Delivery fee: ₹20 base + ₹8 per km, rounded. Kept simple and explainable. */
-export function deliveryFee(distanceKm: number): number {
-  return Math.round(20 + 8 * distanceKm);
-}
-
 /** Default delivery point per city (used for eval users who only give a city). */
 export const CITY_CENTERS: Record<string, { lat: number; lng: number; address: string }> = {
   Bengaluru: { lat: 12.9716, lng: 77.5946, address: "MG Road, Bengaluru" },
