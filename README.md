@@ -69,7 +69,7 @@ Every tool has a Zod input schema and returns the typed envelope `{ ok, data } |
 | G3 | Live order tracking pushed over SSE (`/api/orders/[id]/stream`) to the tracker beside the chat | ✅ |
 | Bonus | Hinglish: understands and replies in Hinglish, Hindi allergy words (moongphali, kaju, doodh, anda, maida, jhinga) enforced by the server, Hinglish yes/no at the confirmation step | ✅ |
 | Extra | "Why this fits" line on every pick, built only from tool results | ✅ |
-| Bonus | Voice ordering: 🎤 speech in and 🔈 read-aloud out with the browser's Web Speech API (en-IN). The transcript is sent like typed text, so a spoken "yes" goes through the same confirmation gate. Buttons hide when the browser has no support | ✅ (checked with a simulated mic in headless Chromium; real-mic test by me below) |
+| Bonus | Voice ordering: 🎤 speech in and 🔈 read-aloud out with the browser's Web Speech API (en-IN). The transcript is sent like typed text, so a spoken "yes" goes through the same confirmation gate. Buttons hide when the browser has no support | ✅ (checked on the live site with a simulated mic in headless Chromium) |
 | Bonus | Time-of-day starters in India time: breakfast, lunch, snacks, dinner, late night (`src/lib/suggestions.ts`) | ✅ |
 
 ## Evals
