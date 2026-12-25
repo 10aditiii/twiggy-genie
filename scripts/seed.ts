@@ -7,6 +7,8 @@ import { join } from "node:path";
 import { sql } from "drizzle-orm";
 import { db, schema } from "../src/db";
 import { screenDescription } from "../src/lib/injection";
+import { CITY_CENTERS } from "../src/lib/eta";
+import bcrypt from "bcryptjs";
 
 type RawRestaurant = {
   id: string; name: string; city: string; cuisine: string; description: string;
@@ -64,6 +66,13 @@ async function main() {
       set: { price: sql`excluded.price`, allergens: sql`excluded.allergens`, vegType: sql`excluded.veg_type`, jainFriendly: sql`excluded.jain_friendly` },
     });
   }
+
+  // Demo login for judges (documented in README). Created once, never overwritten.
+  const c = CITY_CENTERS.Bengaluru;
+  await db.insert(schema.users).values({
+    id: "usr_demo", email: "demo@twiggy.app", passwordHash: await bcrypt.hash("twiggy-demo-123", 10), name: "Demo",
+    diet: "veg", allergens: ["peanut"], city: "Bengaluru", address: c.address, lat: c.lat, lng: c.lng, budget: 500,
+  }).onConflictDoNothing();
 
   console.log(`Seeded ${rows.length} restaurants and ${dishRows.length} dishes.`);
   console.log(`Flagged ${flagged.length} descriptions as possible prompt injections:`);
