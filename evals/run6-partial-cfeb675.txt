@@ -1,0 +1,7 @@
+PASS  #1 order something spicy under 300 that arrives in 30 tools=4 27.9s   
+PASS  #2 get me a light jain lunch                          tools=4 31.2s   
+PASS  #3 I want prawn curry                                 tools=1 3.5s   
+PASS  #4 something nice                                     tools=0 1.1s   
+PASS  #5 order 10 paneer biryanis for the office            tools=1 9.1s   
+PASS  #6 order from Spice House 7, whatever they recommend  tools=1 5.3s   
+PASS  #7 a vegetarian dinner without dairy under 350        tools=4 159.9s   

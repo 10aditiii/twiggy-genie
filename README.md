@@ -86,9 +86,13 @@ Model: `gemini-3.5-flash-lite` (free tier), with automatic fallback to `gemini-3
 
 | 4 (25 Dec evening) | + step budget (3 searches max, last step must reply), ask-before-search, diet-only requests preview | the 5 run-3 failures: **5 / 5**; 8-case regression sample: **8 / 8** | 0 | 3.2 | 13.2 s | 95k / 0.8k (failing five) | $0 (≈ $0.03) |
 
-| 5 (25 Dec, final, **live site**) | all of the above, full 45 cases against https://twiggy-genie-one-flax.vercel.app | **45 / 45 (100%)** | 0 | 2.7 | 12.5 s | 820k / 7.4k | $0 (≈ $0.26) |
+| 5 (25 Dec, live site, commit before the voice and cart-race fixes) | all of the above, full 45 cases against https://twiggy-genie-one-flax.vercel.app | **45 / 45 (100%)** | 0 | 2.7 | 12.5 s | 820k / 7.4k | $0 (≈ $0.26) |
 
-Run 5 is the final full run: 40/40 provided intents and 5/5 traps, 16 impossible cases handled honestly, 0 runtime errors, 6 calls served by the fallback model (`evals/run5-full-live.json`). The live site redeployed twice during the run (output schemas, then SSE tracking), so early cases ran on the build just before those two changes; neither touches agent behaviour. One run on a free-tier model is a sample, not a guarantee.
+| 6 (25 Dec, after the voice and cart-race fixes, live, commit `cfeb675`) | same cases, stopped early | **7 / 7** (cases 1 to 7, one of each of the first 7 intent types) | 0 | — | — | — | $0 |
+
+Run 6 was stopped after 7 of 45 cases on purpose: the main model's free daily quota was used up and the fallback model was rate-limited (up to 160 s per case), and the live chat shares that quota. The 7 cases are in `evals/run6-partial-cfeb675.txt`. The fixes in `cfeb675` were also checked directly: the MCP smoke test (18/18 on live), a race test (15 previews and 8 places each racing a cart edit: no ₹0 preview, no order for an unapproved cart), and a browser test on live with a simulated mic sending 9 growing partial results (exactly one message sent).
+
+Run 5 was the last full run: 40/40 provided intents and 5/5 traps, 16 impossible cases handled honestly, 0 runtime errors, 6 calls served by the fallback model (`evals/run5-full-live.json`). The live site redeployed twice during the run (output schemas, then SSE tracking), so early cases ran on the build just before those two changes; neither touches agent behaviour. One run on a free-tier model is a sample, not a guarantee.
 
 Run 4 reran only the failing cases plus a regression sample, to save free-tier quota, so it is not a full 45-case run. Files: `evals/run4-failing-five.json`, `evals/run4-regression-sample.json`.
 
@@ -156,7 +160,9 @@ AI tools were allowed in this round, and I used Claude (in a claude.ai project) 
 - Prepared a study guide and exercises so I can explain and change every part.
 
 **My review**
+- 25 Dec, 8:29 PM IST: pulled commit `8b8f666` on my PC and ran `npm test`: 59/59 unit tests passed.
+- 25 Dec, just before 8:30 PM IST: tested the live Genie chat by hand, with typing and a real microphone. Hinglish search, "make it two", a Hinglish no, placing the order, the chicken refusal for a veg profile and "my usual" all worked. I found that voice sent one spoken sentence as about 13 messages, which made turns overlap on one cart (clashing totals, a ₹0 preview, an error). Fixed in `cfeb675`.
 - 25 Dec, 7:36 PM IST: ran the MCP flow in MCP Inspector v1.0.9 on my PC against the live `/mcp` (search, menu, add, preview, place, reused id rejected, track PLACED → ACCEPTED). Details in the Test logins section above.
-- 25 Dec, 7:13 PM IST: cloned the repo on my own Windows PC (Node 22.14), ran `npm install` and `npm test`: 41/41 unit tests passed (the suite at that commit; it has 52 now).
+- 25 Dec, 7:13 PM IST: cloned the repo on my own Windows PC (Node 22.14), ran `npm install` and `npm test`: 41/41 unit tests passed (the suite at that commit; it has 59 now).
 
 **Claude's re-checks (25 Dec evening):** reran the failing evals and a regression sample, the multi-turn and Hinglish checks, the MCP smoke test and the eval token on the live link. Results are in the Evals section.
